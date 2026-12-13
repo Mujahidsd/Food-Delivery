@@ -1,0 +1,75 @@
+# Maven
+target/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+buildNumber.properties
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar
+
+# IDE
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+.classpath
+.project
+.settings/
+*.sublime-workspace
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+logs/*
+
+# Docker
+docker-compose.override.yml
+
+# Test
+*.class
+*.jar
+*.war
+*.ear
+*.zip
+*.tar.gz
+*.rar
+
+# Application
+application-*.yml
+application-*.yaml
+application-*.properties
+
+# H2 Database
+*.mv.db
+*.trace.db
+
+# Redis
+dump.rdb
+
+# Kafka
+/data
+/logs
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Build
+out/
+dist/
+build/
+
+# Temporary
+tmp/
+temp/
+*.tmp
+*.temp

@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html xmlns:th="https://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layout}">
+<head>
+    <title th:text="${restaurant.name + ' - Food Delivery'}">Restaurant - Food Delivery</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <!-- Restaurant Header -->
+        <section class="restaurant-header">
+            <div class="container">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <nav aria-label="breadcrumb" class="mb-3">
+                            <ol class="breadcrumb bg-transparent mb-0">
+                                <li class="breadcrumb-item"><a th:href="@{/web/}" class="text-white">Home</a></li>
+                                <li class="breadcrumb-item"><a th:href="@{/web/}" class="text-white">Restaurants</a></li>
+                                <li class="breadcrumb-item active text-white" aria-current="page" th:text="${restaurant.name}"></li>
+                            </ol>
+                        </nav>
+                        <h1 class="display-5 fw-bold mb-2" th:text="${restaurant.name}"></h1>
+                        <div class="d-flex flex-wrap gap-3 align-items-center">
+                            <span class="badge bg-light text-dark fs-6" th:text="${restaurant.cuisineType}"></span>
+                            <span class="badge" th:classappend="${restaurant.isOpenNow} ? 'bg-success' : 'bg-danger'" th:text="${restaurant.isOpenNow} ? 'Open Now' : 'Closed'"></span>
+                            <div class="d-flex align-items-center text-white">
+                                <i class="fas fa-star text-warning me-1"></i>
+                                <span class="fw-bold" th:text="${restaurant.averageRating}"></span>
+                                <span class="text-white-50 ms-1" th:text="'(' + ${restaurant.totalReviews} + ' reviews)'"></span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                        <img th:src="${restaurant.imageUrl}" th:alt="${restaurant.name}" 
+                             class="img-fluid rounded shadow" style="max-height: 200px;"
+                             src="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=400&h=300&fit=crop"
+                             onerror="this.src='https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=400&h=300&fit=crop'">
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Restaurant Info & Menu -->
+        <section class="py-5">
+            <div class="container">
+                <div class="row">
+                    <!-- Restaurant Info Sidebar -->
+                    <div class="col-lg-3">
+                        <div class="card sticky-top" style="top: 100px;">
+                            <div class="card-body">
+                                <h5 class="card-title mb-3">Restaurant Info</h5>
+                                <div class="mb-3">
+                                    <h6 class="text-muted small text-uppercase">Address</h6>
+                                    <p class="mb-1" th:text="${restaurant.addressLine1}"></p>
+                                    <p class="mb-0 text-muted small" th:text="${restaurant.city} + ', ' + ${restaurant.state} + ' ' + ${restaurant.postalCode}"></p>
+                                </div>
+                                <div class="mb-3">
+                                    <h6 class="text-muted small text-uppercase">Contact</h6>
+                                    <p class="mb-1" th:text="${restaurant.phoneNumber}"></p>
+                                    <p class="mb-0 text-muted small" th:text="${restaurant.email}"></p>
+                                </div>
+                                <div class="mb-3">
+                                    <h6 class="text-muted small text-uppercase">Hours</h6>
+                                    <p class="mb-0" th:text="${restaurant.openingTime} + ' - ' + ${restaurant.closingTime}"></p>
+                                </div>
+                                <div class="mb-3">
+                                    <h6 class="text-muted small text-uppercase">Delivery</h6>
+                                    <p class="mb-1"><strong>Fee:</strong> <span th:text="'₹' + ${restaurant.deliveryFee}"></span></p>
+                                    <p class="mb-0"><strong>Min Order:</strong> <span th:text="'₹' + ${restaurant.minimumOrderAmount}"></span></p>
+                                    <p class="mb-0"><strong>Radius:</strong> <span th:text="${restaurant.deliveryRadiusKm} + ' km'"></span></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Menu -->
+                    <div class="col-lg-9">
+                        <!-- Category Tabs -->
+                        <ul class="nav nav-pills mb-4 category-tabs" role="tablist">
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#all" type="button">All</button>
+                            </li>
+                            <li th:each="category : ${categories}" class="nav-item" role="presentation">
+                                <button class="nav-link" data-bs-toggle="pill" th:data-bs-target="'#' + ${category.replace(' ', '-').toLowerCase()}" type="button" th:text="${category}"></button>
+                            </li>
+                        </ul>
+
+                        <!-- Menu Items -->
+                        <div class="tab-content">
+                            <div class="tab-pane fade show active" id="all">
+                                <div class="row g-4" id="allMenuItems">
+                                    <div th:each="item : ${menuItems}" class="col-md-6" th:data-category="${item.category}">
+                                        <div class="card menu-item-card h-100 border-0 shadow-sm">
+                                            <div class="row g-0">
+                                                <div class="col-4">
+                                                    <img th:src="${item.imageUrl}" th:alt="${item.name}" 
+                                                         class="img-fluid rounded-start h-100 object-fit-cover menu-item-image"
+                                                         src="https://images.unsplash.com/photo-1565299624946-b28f40a0ca4b?w=200&h=200&fit=crop"
+                                                         onerror="this.src='https://images.unsplash.com/photo-1565299624946-b28f40a0ca4b?w=200&h=200&fit=crop'">
+                                                </div>
+                                                <div class="col-8">
+                                                    <div class="card-body d-flex flex-column">
+                                                        <div class="d-flex justify-content-between align-items-start">
+                                                            <div>
+                                                                <h6 class="card-title mb-1" th:text="${item.name}"></h6>
+                                                                <p class="card-text text-muted small mb-2" th:text="${item.description}"></p>
+                                                            </div>
+                                                            <span class="badge" th:classappend="${item.isVegetarian} ? 'bg-success' : 'bg-warning text-dark'" th:text="${item.isVegetarian} ? 'Veg' : 'Non-Veg'"></span>
+                                                        </div>
+                                                        <div class="mt-auto">
+                                                            <div class="d-flex justify-content-between align-items-center">
+                                                                <div>
+                                                                    <span class="fw-bold fs-5 text-primary" th:text="'₹' + ${item.price}"></span>
+                                                                    <span th:if="${item.originalPrice != null and item.originalPrice > item.price}" class="text-muted text-decoration-line-through ms-2" th:text="'₹' + ${item.originalPrice}"></span>
+                                                                </div>
+                                                                <button class="btn btn-primary btn-sm add-to-cart-btn" 
+                                                                        th:data-menu-item-id="${item.id}"
+                                                                        th:data-item-name="${item.name}"
+                                                                        th:data-item-price="${item.price}"
+                                                                        onclick="addToCart(this)">
+                                                                    <i class="fas fa-plus me-1"></i>Add
+                                                                </button>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div th:each="category : ${categories}" class="tab-pane fade" th:id="${category.replace(' ', '-').toLowerCase()}">
+                                <div class="row g-4">
+                                    <div th:each="item : ${menuItems}" th:if="${item.category == category}" class="col-md-6">
+                                        <div class="card menu-item-card h-100 border-0 shadow-sm">
+                                            <div class="row g-0">
+                                                <div class="col-4">
+                                                    <img th:src="${item.imageUrl}" th:alt="${item.name}" 
+                                                         class="img-fluid rounded-start h-100 object-fit-cover menu-item-image"
+                                                         src="https://images.unsplash.com/photo-1565299624946-b28f40a0ca4b?w=200&h=200&fit=crop"
+                                                         onerror="this.src='https://images.unsplash.com/photo-1565299624946-b28f40a0ca4b?w=200&h=200&fit=crop'">
+                                                </div>
+                                                <div class="col-8">
+                                                    <div class="card-body d-flex flex-column">
+                                                        <div class="d-flex justify-content-between align-items-start">
+                                                            <div>
+                                                                <h6 class="card-title mb-1" th:text="${item.name}"></h6>
+                                                                <p class="card-text text-muted small mb-2" th:text="${item.description}"></p>
+                                                            </div>
+                                                            <span class="badge" th:classappend="${item.isVegetarian} ? 'bg-success' : 'bg-warning text-dark'" th:text="${item.isVegetarian} ? 'Veg' : 'Non-Veg'"></span>
+                                                        </div>
+                                                        <div class="mt-auto">
+                                                            <div class="d-flex justify-content-between align-items-center">
+                                                                <div>
+                                                                    <span class="fw-bold fs-5 text-primary" th:text="'₹' + ${item.price}"></span>
+                                                                    <span th:if="${item.originalPrice != null and item.originalPrice > item.price}" class="text-muted text-decoration-line-through ms-2" th:text="'₹' + ${item.originalPrice}"></span>
+                                                                </div>
+                                                                <button class="btn btn-primary btn-sm add-to-cart-btn" 
+                                                                        th:data-menu-item-id="${item.id}"
+                                                                        th:data-item-name="${item.name}"
+                                                                        th:data-item-price="${item.price}"
+                                                                        onclick="addToCart(this)">
+                                                                    <i class="fas fa-plus me-1"></i>Add
+                                                                </button>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script th:inline="javascript">
+        // Add to cart function
+        function addToCart(button) {
+            const menuItemId = button.dataset.menuItemId;
+            const itemName = button.dataset.itemName;
+            const itemPrice = button.dataset.itemPrice;
+            
+            fetch(/*[[@{/cart/items}]]*/ '/api/cart/items', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-User-Id': '1'
+                },
+                body: JSON.stringify({
+                    menuItemId: parseInt(menuItemId),
+                    quantity: 1
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    updateCartCount(data.data.totalItems);
+                    showToast('Added to cart', `${itemName} added to your cart!`, 'success');
+                    animateButton(button);
+                } else {
+                    showToast('Error', data.message, 'danger');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showToast('Error', 'Failed to add item to cart', 'danger');
+            });
+        }
+
+        function animateButton(button) {
+            button.innerHTML = '<i class="fas fa-check me-1"></i>Added!';
+            button.classList.remove('btn-primary');
+            button.classList.add('btn-success');
+            setTimeout(() => {
+                button.innerHTML = '<i class="fas fa-plus me-1"></i>Add';
+                button.classList.remove('btn-success');
+                button.classList.add('btn-primary');
+            }, 1500);
+        }
+
+        function updateCartCount(count) {
+            document.querySelectorAll('.cart-count').forEach(el => {
+                el.textContent = count;
+                el.classList.remove('d-none');
+            });
+        }
+
+        function showToast(title, message, type = 'info') {
+            const toastContainer = document.getElementById('toastContainer') || createToastContainer();
+            const toast = document.createElement('div');
+            toast.className = `toast align-items-center text-white bg-${type} border-0`;
+            toast.setAttribute('role', 'alert');
+            toast.innerHTML = `
+                <div class="d-flex">
+                    <div class="toast-body">
+                        <strong>${title}</strong><br>${message}
+                    </div>
+                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                </div>
+            `;
+            toastContainer.appendChild(toast);
+            const bsToast = new bootstrap.Toast(toast);
+            bsToast.show();
+            toast.addEventListener('hidden.bs.toast', () => toast.remove());
+        }
+
+        function createToastContainer() {
+            const container = document.createElement('div');
+            container.id = 'toastContainer';
+            container.className = 'toast-container position-fixed bottom-0 end-0 p-3';
+            container.style.zIndex = '9999';
+            document.body.appendChild(container);
+            return container;
+        }
+
+        // Load cart count on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            fetch(/*[[@{/cart}]]*/ '/api/cart', { headers: { 'X-User-Id': '1' } })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success && data.data) {
+                        updateCartCount(data.data.totalItems);
+                    }
+                });
+        });
+    </script>
+</body>
+</html>

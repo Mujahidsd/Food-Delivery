@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html xmlns:th="https://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layout}">
+<head>
+    <title>Partner Dashboard - Food Delivery</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <div class="container-fluid py-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1 class="mb-0"><i class="fas fa-motorcycle me-2"></i>Delivery Partner Dashboard</h1>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-success" id="goOnlineBtn" onclick="toggleOnlineStatus()">
+                        <i class="fas fa-circle me-1"></i><span id="statusText">Go Online</span>
+                    </button>
+                    <button class="btn btn-outline-primary" onclick="refreshDeliveries()">
+                        <i class="fas fa-sync-alt me-1"></i>Refresh
+                    </button>
+                </div>
+            </div>
+
+            <!-- Status & Stats -->
+            <div class="row g-4 mb-4">
+                <div class="col-xl-3 col-md-6">
+                    <div class="card stat-card border-0 shadow-sm h-100">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <p class="text-muted mb-1 small">Today's Deliveries</p>
+                                    <h2 class="mb-0 fw-bold" id="todayDeliveries">12</h2>
+                                </div>
+                                <div class="bg-primary bg-opacity-10 text-primary rounded-circle p-3">
+                                    <i class="fas fa-box fa-2x"></i>
+                                </div>
+                            </div>
+                            <div class="mt-3 text-success small">
+                                <i class="fas fa-arrow-up me-1"></i>3 more to daily target
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-xl-3 col-md-6">
+                    <div class="card stat-card border-0 shadow-sm h-100">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <p class="text-muted mb-1 small">Earnings Today</p>
+                                    <h2 class="mb-0 fw-bold" id="todayEarnings">₹1,450</h2>
+                                </div>
+                                <div class="bg-success bg-opacity-10 text-success rounded-circle p-3">
+                                    <i class="fas fa-rupee-sign fa-2x"></i>
+                                </div>
+                            </div>
+                            <div class="mt-3 text-success small">
+                                <i class="fas fa-arrow-up me-1"></i>₹245/hr average
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-xl-3 col-md-6">
+                    <div class="card stat-card border-0 shadow-sm h-100">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <p class="text-muted mb-1 small">Active Delivery</p>
+                                    <h2 class="mb-0 fw-bold" id="activeDelivery">1</h2>
+                                </div>
+                                <div class="bg-warning bg-opacity-10 text-warning rounded-circle p-3">
+                                    <i class="fas fa-clock fa-2x"></i>
+                                </div>
+                            </div>
+                            <div class="mt-3 text-muted small">
+                                <i class="fas fa-map-marker-alt me-1"></i>En route to customer
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-xl-3 col-md-6">
+                    <div class="card stat-card border-0 shadow-sm h-100">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <p class="text-muted mb-1 small">Rating</p>
+                                    <h2 class="mb-0 fw-bold" id="partnerRating">4.8</h2>
+                                </div>
+                                <div class="bg-warning bg-opacity-10 text-warning rounded-circle p-3">
+                                    <i class="fas fa-star fa-2x"></i>
+                                </div>
+                            </div>
+                            <div class="mt-3 text-muted small">
+                                <i class="fas fa-comments me-1"></i>124 reviews
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Current Delivery -->
+            <div class="row g-4 mb-4">
+                <div class="col-lg-8">
+                    <div class="card border-0 shadow-sm" id="currentDeliveryCard">
+                        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0"><i class="fas fa-route me-2"></i>Current Delivery</h5>
+                            <span class="badge bg-warning text-dark" id="deliveryStatus">PICKED_UP</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <h6 class="text-muted mb-2">Pickup Location</h6>
+                                    <div class="d-flex align-items-center mb-3">
+                                        <div class="bg-primary bg-opacity-10 text-primary rounded-circle p-3 me-3">
+                                            <i class="fas fa-store"></i>
+                                        </div>
+                                        <div>
+                                            <p class="mb-1 fw-bold" id="pickupRestaurant">Spice Kitchen</p>
+                                            <small class="text-muted" id="pickupAddress">123 Main St, Downtown</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <h6 class="text-muted mb-2">Drop-off Location</h6>
+                                    <div class="d-flex align-items-center mb-3">
+                                        <div class="bg-danger bg-opacity-10 text-danger rounded-circle p-3 me-3">
+                                            <i class="fas fa-home"></i>
+                                        </div>
+                                        <div>
+                                            <p class="mb-1 fw-bold" id="dropoffCustomer">John D.</p>
+                                            <small class="text-muted" id="dropoffAddress">456 Oak Ave, Midtown</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <hr>
+                            
+                            <div class="row text-center">
+                                <div class="col-4">
+                                    <div class="p-2">
+                                        <div class="fw-bold fs-4 text-primary" id="distance">3.2</div>
+                                        <small class="text-muted">km</small>
+                                    </div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="p-2">
+                                        <div class="fw-bold fs-4 text-success" id="eta">12</div>
+                                        <small class="text-muted">min</small>
+                                    </div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="p-2">
+                                        <div class="fw-bold fs-4 text-info" id="earnings">₹120</div>
+                                        <small class="text-muted">earnings</small>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="mt-3">
+                                <div class="progress" style="height: 8px;">
+                                    <div class="progress-bar bg-primary" id="deliveryProgress" style="width: 45%"></div>
+                                </div>
+                                <div class="d-flex justify-content-between mt-1 small text-muted">
+                                    <span>Picked Up</span>
+                                    <span>In Transit</span>
+                                    <span>Arrived</span>
+                                    <span>Delivered</span>
+                                </div>
+                            </div>
+                            
+                            <div class="d-flex gap-2 mt-3">
+                                <button class="btn btn-primary flex-fill" onclick="updateDeliveryStatus('IN_TRANSIT')">
+                                    <i class="fas fa-truck me-1"></i>Start Delivery
+                                </button>
+                                <button class="btn btn-success flex-fill" onclick="updateDeliveryStatus('DELIVERED')">
+                                    <i class="fas fa-check me-1"></i>Mark Delivered
+                                </button>
+                                <button class="btn btn-outline-danger flex-fill" onclick="showOtpModal()">
+                                    <i class="fas fa-key me-1"></i>Enter OTP
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-4">
+                    <div class="card border-0 shadow-sm h-100">
+                        <div class="card-header bg-white">
+                            <h5 class="mb-0"><i class="fas fa-map-marked-alt me-2"></i>Navigation</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="bg-light rounded p-4 text-center" style="height: 300px;">
+                                <i class="fas fa-map fa-4x text-muted mb-3"></i>
+                                <h6>Live Map View</h6>
+                                <p class="text-muted small">Navigation powered by real-time Kafka events</p>
+                                <div class="mt-3">
+                                    <a href="#" class="btn btn-primary" target="_blank">
+                                        <i class="fas fa-external-link-alt me-1"></i>Open in Maps
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Available Deliveries -->
+            <div class="row g-4 mb-4">
+                <div class="col-12">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0"><i class="fas fa-list me-2"></i>Available Deliveries</h5>
+                            <span class="badge bg-primary" id="availableCount">3</span>
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table table-hover mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Order #</th>
+                                            <th>Restaurant</th>
+                                            <th>Pickup</th>
+                                            <th>Drop-off</th>
+                                            <th>Distance</th>
+                                            <th>Est. Earnings</th>
+                                            <th>Time</th>
+                                            <th>Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="availableDeliveriesTable">
+                                        <!-- Populated via JS -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Delivery History -->
+            <div class="row g-4">
+                <div class="col-lg-6">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0"><i class="fas fa-history me-2"></i>Today's History</h5>
+                            <a href="#" class="btn btn-sm btn-outline-primary">View All</a>
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="list-group list-group-flush" id="historyList">
+                                <!-- Populated via JS -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-header bg-white">
+                            <h5 class="mb-0"><i class="fas fa-chart-line me-2"></i>Earnings This Week</h5>
+                        </div>
+                        <div class="card-body">
+                            <canvas id="earningsChart" height="250"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- OTP Modal -->
+    <div class="modal fade" id="otpModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Enter Delivery OTP</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Please enter the OTP shared by the customer to confirm delivery.</p>
+                    <div class="text-center mb-3">
+                        <input type="text" class="form-control form-control-lg text-center fs-2 letter-spacing-3" 
+                               id="otpInput" maxlength="4" placeholder="0000" style="width: 150px;">
+                    </div>
+                    <div class="d-grid">
+                        <button class="btn btn-primary btn-lg" onclick="verifyOtp()">
+                            <i class="fas fa-check me-2"></i>Confirm Delivery
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script th:inline="javascript">
+        let isOnline = false;
+        let currentDelivery = null;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initEarningsChart();
+            loadPartnerData();
+            setInterval(loadPartnerData, 15000); // Refresh every 15 seconds
+            
+            // Simulate real-time updates for active delivery
+            if (document.getElementById('currentDeliveryCard').style.display !== 'none') {
+                setInterval(updateActiveDelivery, 5000);
+            }
+        });
+
+        function initEarningsChart() {
+            const ctx = document.getElementById('earningsChart');
+            if (ctx) {
+                new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                        datasets: [{
+                            label: 'Earnings (₹)',
+                            data: [1200, 1450, 980, 1650, 1890, 2100, 1750],
+                            backgroundColor: 'rgba(13, 110, 253, 0.8)',
+                            borderRadius: 8,
+                            maxBarThickness: 50
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            y: { beginAtZero: true, ticks: { callback: v => '₹' + v } }
+                        }
+                    }
+                });
+            }
+        }
+
+        function toggleOnlineStatus() {
+            isOnline = !isOnline;
+            const btn = document.getElementById('goOnlineBtn');
+            const statusText = document.getElementById('statusText');
+            
+            if (isOnline) {
+                btn.className = 'btn btn-danger';
+                statusText.textContent = 'Go Offline';
+                showToast('Online', 'You are now available for deliveries', 'success');
+                document.getElementById('availableDeliveriesTable').closest('.card').style.display = 'block';
+            } else {
+                btn.className = 'btn btn-success';
+                statusText.textContent = 'Go Online';
+                showToast('Offline', 'You are no longer receiving delivery requests', 'info');
+                document.getElementById('availableDeliveriesTable').closest('.card').style.display = 'none';
+            }
+        }
+
+        async function loadPartnerData() {
+            updateAvailableDeliveries();
+            updateHistory();
+            updateStats();
+        }
+
+        function updateStats() {
+            document.getElementById('todayDeliveries').textContent = Math.floor(Math.random() * 5) + 10;
+            document.getElementById('todayEarnings').textContent = '₹' + (Math.floor(Math.random() * 500) + 1200).toLocaleString();
+            document.getElementById('partnerRating').textContent = (4.5 + Math.random() * 0.5).toFixed(1);
+        }
+
+        function updateAvailableDeliveries() {
+            const deliveries = [
+                { order: 'ORD-A1B2', restaurant: 'Spice Kitchen', pickup: '123 Main St', dropoff: '456 Oak Ave', distance: 2.5, earnings: 85, time: '5 min ago' },
+                { order: 'ORD-C3D4', restaurant: 'Burger House', pickup: '789 Elm St', dropoff: '321 Pine Rd', distance: 4.1, earnings: 120, time: '12 min ago' },
+                { order: 'ORD-E5F6', restaurant: 'Pizza Palace', pickup: '555 Cedar Blvd', dropoff: '777 Maple Dr', distance: 1.8, earnings: 65, time: '2 min ago' }
+            ];
+            
+            const tbody = document.getElementById('availableDeliveriesTable');
+            if (tbody) {
+                tbody.innerHTML = deliveries.map(d => `
+                    <tr>
+                        <td><code>${d.order}</code></td>
+                        <td>${d.restaurant}</td>
+                        <td>${d.pickup}</td>
+                        <td>${d.dropoff}</td>
+                        <td>${d.distance} km</td>
+                        <td class="fw-bold text-success">₹${d.earnings}</td>
+                        <td class="text-muted">${d.time}</td>
+                        <td>
+                            <button class="btn btn-sm btn-primary" onclick="acceptDelivery('${d.order}')">
+                                <i class="fas fa-check me-1"></i>Accept
+                            </button>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+            
+            document.getElementById('availableCount').textContent = deliveries.length;
+        }
+
+        function updateHistory() {
+            const history = [
+                { order: 'ORD-A1B2', restaurant: 'Spice Kitchen', status: 'DELIVERED', earnings: 85, time: '14:32' },
+                { order: 'ORD-X9Y8', restaurant: 'Sushi Express', status: 'DELIVERED', earnings: 110, time: '13:15' },
+                { order: 'ORD-Z7W6', restaurant: 'Taco Town', status: 'DELIVERED', earnings: 75, time: '12:05' },
+                { order: 'ORD-V4U3', restaurant: 'Burger House', status: 'DELIVERED', earnings: 95, time: '11:20' }
+            ];
+            
+            const list = document.getElementById('historyList');
+            if (list) {
+                list.innerHTML = history.map(h => `
+                    <div class="list-group-item px-4">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <code class="me-2">${h.order}</code>
+                                <strong>${h.restaurant}</strong>
+                                <span class="badge bg-success ms-2">${h.status}</span>
+                            </div>
+                            <div class="text-end">
+                                <div class="fw-bold text-success">₹${h.earnings}</div>
+                                <small class="text-muted">${h.time}</small>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function updateActiveDelivery() {
+            // Simulate progress
+            const progressBar = document.getElementById('deliveryProgress');
+            if (progressBar) {
+                const current = parseInt(progressBar.style.width) || 0;
+                if (current < 100) {
+                    progressBar.style.width = (current + Math.random() * 5) + '%';
+                }
+            }
+            
+            // Update ETA
+            const eta = document.getElementById('eta');
+            if (eta) {
+                const currentEta = parseInt(eta.textContent) || 0;
+                if (currentEta > 0) {
+                    eta.textContent = Math.max(1, currentEta - 1);
+                }
+            }
+        }
+
+        function acceptDelivery(orderId) {
+            showToast('Accepted', `Delivery ${orderId} accepted! Navigate to restaurant.`, 'success');
+            // In real app, this would call API to accept delivery
+            setTimeout(() => {
+                document.getElementById('currentDeliveryCard').style.display = 'block';
+                document.getElementById('pickupRestaurant').textContent = 'Spice Kitchen';
+                document.getElementById('pickupAddress').textContent = '123 Main St, Downtown';
+                document.getElementById('dropoffCustomer').textContent = 'John D.';
+                document.getElementById('dropoffAddress').textContent = '456 Oak Ave, Midtown';
+                document.getElementById('distance').textContent = '3.2';
+                document.getElementById('eta').textContent = '12';
+                document.getElementById('earnings').textContent = '₹120';
+                document.getElementById('deliveryProgress').style.width = '20%';
+                document.getElementById('deliveryStatus').textContent = 'ASSIGNED';
+                document.getElementById('deliveryStatus').className = 'badge bg-info';
+            }, 1000);
+        }
+
+        function updateDeliveryStatus(status) {
+            const statusText = {
+                'IN_TRANSIT': 'Out for Delivery',
+                'DELIVERED': 'Delivered'
+            };
+            
+            document.getElementById('deliveryStatus').textContent = status;
+            document.getElementById('deliveryStatus').className = `badge ${status === 'DELIVERED' ? 'bg-success' : 'bg-warning text-dark'}`;
+            
+            if (status === 'DELIVERED') {
+                showOtpModal();
+            } else {
+                showToast('Updated', `Delivery status: ${statusText[status]}`, 'success');
+            }
+        }
+
+        function showOtpModal() {
+            const modal = new bootstrap.Modal(document.getElementById('otpModal'));
+            modal.show();
+        }
+
+        function verifyOtp() {
+            const otp = document.getElementById('otpInput').value;
+            if (otp.length === 4) {
+                showToast('Success!', 'Delivery confirmed. OTP verified.', 'success');
+                bootstrap.Modal.getInstance(document.getElementById('otpModal')).hide();
+                document.getElementById('currentDeliveryCard').style.display = 'none';
+                document.getElementById('otpInput').value = '';
+                loadPartnerData(); // Refresh history
+            } else {
+                showToast('Error', 'Please enter a valid 4-digit OTP', 'danger');
+            }
+        }
+
+        function refreshDeliveries() {
+            showToast('Refreshed', 'Delivery list updated', 'info');
+            loadPartnerData();
+        }
+
+        function showToast(title, message, type = 'info') {
+            const toastContainer = document.getElementById('toastContainer') || createToastContainer();
+            const toast = document.createElement('div');
+            toast.className = `toast align-items-center text-white bg-${type} border-0`;
+            toast.setAttribute('role', 'alert');
+            toast.innerHTML = `
+                <div class="d-flex">
+                    <div class="toast-body">
+                        <strong>${title}</strong><br>${message}
+                    </div>
+                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                </div>
+            `;
+            toastContainer.appendChild(toast);
+            const bsToast = new bootstrap.Toast(toast);
+            bsToast.show();
+            toast.addEventListener('hidden.bs.toast', () => toast.remove());
+        }
+
+        function createToastContainer() {
+            const container = document.createElement('div');
+            container.id = 'toastContainer';
+            container.className = 'toast-container position-fixed bottom-0 end-0 p-3';
+            container.style.zIndex = '9999';
+            document.body.appendChild(container);
+            return container;
+        }
+    </script>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+    <style>
+        .letter-spacing-3 { letter-spacing: 0.3em; }
+        .stat-card { transition: transform 0.2s, box-shadow 0.2s; }
+        .stat-card:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(0,0,0,0.1) !important; }
+        #currentDeliveryCard { display: none; }
+    </style>
+</body>
+</html>

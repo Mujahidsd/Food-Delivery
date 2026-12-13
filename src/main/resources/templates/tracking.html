@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html xmlns:th="https://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layout}">
+<head>
+    <title th:text="'Tracking ' + ${order.orderNumber} + ' - Food Delivery'">Order Tracking - Food Delivery</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <div class="container py-5">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h1 class="mb-1"><i class="fas fa-map-marked-alt me-2"></i>Live Tracking</h1>
+                    <p class="text-muted mb-0" th:text="'Order ' + ${order.orderNumber}"></p>
+                </div>
+                <a th:href="@{/web/orders/{id}(id=${order.id})}" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left me-1"></i>Order Details
+                </a>
+            </div>
+
+            <div class="row g-4">
+                <!-- Map & Tracking -->
+                <div class="col-lg-8">
+                    <!-- Map Container -->
+                    <div class="card shadow-sm mb-4">
+                        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0"><i class="fas fa-map me-2"></i>Live Map</h5>
+                            <div class="btn-group btn-group-sm" role="group">
+                                <button type="button" class="btn btn-outline-secondary active" data-map-view="live">Live</button>
+                                <button type="button" class="btn btn-outline-secondary" data-map-view="route">Route</button>
+                            </div>
+                        </div>
+                        <div class="card-body p-0">
+                            <div id="mapContainer" style="height: 400px; position: relative;">
+                                <!-- Map Placeholder -->
+                                <div class="d-flex align-items-center justify-content-center h-100 bg-light">
+                                    <div class="text-center text-muted">
+                                        <i class="fas fa-map-marked-alt fa-4x mb-3"></i>
+                                        <h5>Live Map View</h5>
+                                        <p class="mb-0">Real-time tracking powered by Kafka events</p>
+                                        <div class="mt-3">
+                                            <span class="badge bg-primary me-2">Restaurant</span>
+                                            <span class="badge bg-success me-2">Driver</span>
+                                            <span class="badge bg-info">You</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Simulated Markers -->
+                                <div class="position-absolute" style="top: 20%; left: 15%;">
+                                    <div class="map-marker restaurant-marker" title="Restaurant">
+                                        <i class="fas fa-store"></i>
+                                    </div>
+                                </div>
+                                <div class="position-absolute" style="top: 50%; left: 50%;">
+                                    <div class="map-marker driver-marker pulse" title="Delivery Partner" id="driverMarker">
+                                        <i class="fas fa-motorcycle"></i>
+                                    </div>
+                                </div>
+                                <div class="position-absolute" style="top: 75%; left: 80%;">
+                                    <div class="map-marker customer-marker" title="Delivery Address">
+                                        <i class="fas fa-home"></i>
+                                    </div>
+                                </div>
+                                
+                                <!-- Route Line -->
+                                <svg class="position-absolute top-0 start-0 w-100 h-100" style="pointer-events: none;">
+                                    <path d="M 15%,20% Q 35%,35% 50%,50% Q 65%,65% 80%,75%" 
+                                          stroke="#0d6efd" stroke-width="3" fill="none" 
+                                          stroke-dasharray="10,5" class="route-path"></path>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Delivery Partner Info -->
+                    <div class="card shadow-sm mb-4" th:if="${order.delivery != null and order.delivery.deliveryPartnerName != null}">
+                        <div class="card-header bg-white">
+                            <h5 class="mb-0"><i class="fas fa-user me-2"></i>Delivery Partner</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="col-auto">
+                                    <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center" style="width: 80px; height: 80px;">
+                                        <i class="fas fa-user fa-3x"></i>
+                                    </div>
+                                </div>
+                                <div class="col">
+                                    <h5 class="mb-1" th:text="${order.delivery.deliveryPartnerName}"></h5>
+                                    <p class="mb-1 text-muted">Your delivery partner</p>
+                                    <div class="d-flex gap-3">
+                                        <a href="tel:" th:href="${'tel:' + order.delivery.deliveryPartnerPhone}" class="btn btn-sm btn-outline-primary">
+                                            <i class="fas fa-phone me-1"></i>Call
+                                        </a>
+                                        <a href="sms:" th:href="${'sms:' + order.delivery.deliveryPartnerPhone}" class="btn btn-sm btn-outline-secondary">
+                                            <i class="fas fa-sms me-1"></i>Message
+                                        </a>
+                                    </div>
+                                </div>
+                                <div class="col-auto text-end">
+                                    <div class="text-success">
+                                        <i class="fas fa-circle text-success me-1"></i>Online
+                                    </div>
+                                    <small class="text-muted">Rating: 4.8 ★</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Order Progress -->
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-white">
+                            <h5 class="mb-0"><i class="fas fa-tasks me-2"></i>Order Progress</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="progress-steps">
+                                <div class="progress-step" th:each="step : ${trackingSteps}" 
+                                     th:classappend="${step.completed} ? 'completed' : '' ${step.current} ? 'current' : ''">
+                                    <div class="step-circle">
+                                        <i class="fas" th:class="${step.icon}"></i>
+                                    </div>
+                                    <div class="step-label" th:text="${step.label}"></div>
+                                    <small class="step-time" th:if="${step.time}" th:text="${step.time}"></small>
+                                </div>
+                                <div class="progress-line" th:each="step : ${trackingSteps}" th:unless="${stepStat.last}" 
+                                     th:classappend="${step.completed} ? 'completed' : ''"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Order Summary Sidebar -->
+                <div class="col-lg-4">
+                    <!-- Status Card -->
+                    <div class="card shadow-sm sticky-top mb-4" style="top: 100px;">
+                        <div class="card-header bg-white">
+                            <h5 class="mb-0">Order Status</h5>
+                        </div>
+                        <div class="card-body text-center">
+                            <div class="status-icon mb-3" th:classappend="${getStatusIconClass(order.status)}">
+                                <i class="fas" th:class="${getStatusIcon(order.status)}" style="font-size: 3rem;"></i>
+                            </div>
+                            <h4 class="mb-1" th:text="${order.status}"></h4>
+                            <p class="text-muted mb-0" th:text="${getStatusMessage(order.status)}"></p>
+                        </div>
+                        <div class="card-footer bg-white">
+                            <div class="d-flex justify-content-between mb-2">
+                                <small>Estimated Delivery</small>
+                                <small class="fw-bold" th:text="${order.estimatedDeliveryTime ? #temporals.format(order.estimatedDeliveryTime, 'hh:mm a') : '--:--'}"></small>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <small>Order Placed</small>
+                                <small class="fw-bold" th:text="${#temporals.format(order.createdAt, 'dd MMM, hh:mm a')}"></small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Order Items Summary -->
+                    <div class="card shadow-sm mb-4">
+                        <div class="card-header bg-white">
+                            <h5 class="mb-0">Items (<span th:text="${order.items.size()}">0</span>)</h5>
+                        </div>
+                        <div class="card-body">
+                            <div th:each="item : ${order.items}" class="d-flex justify-content-between mb-2">
+                                <div>
+                                    <span class="fw-medium" th:text="${item.name}"></span>
+                                    <span class="text-muted ms-2" th:text="'x' + ${item.quantity}"></span>
+                                </div>
+                                <span class="fw-bold" th:text="'₹' + ${item.totalPrice}"></span>
+                            </div>
+                            <hr>
+                            <div class="d-flex justify-content-between mb-1">
+                                <span>Subtotal</span>
+                                <span th:text="'₹' + ${order.subtotal}"></span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-1">
+                                <span>Delivery</span>
+                                <span th:text="'₹' + ${order.deliveryFee}"></span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-1">
+                                <span>Tax</span>
+                                <span th:text="'₹' + ${order.taxAmount}"></span>
+                            </div>
+                            <div class="d-flex justify-content-between fw-bold fs-6">
+                                <span>Total</span>
+                                <span class="text-primary" th:text="'₹' + ${order.totalAmount}"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Delivery Info -->
+                    <div class="card shadow-sm" th:if="${order.deliveryAddress != null}">
+                        <div class="card-header bg-white">
+                            <h5 class="mb-0"><i class="fas fa-map-marker-alt me-2"></i>Delivering To</h5>
+                        </div>
+                        <div class="card-body">
+                            <p class="mb-1" th:text="${order.deliveryAddress.contactName}"></p>
+                            <p class="mb-1" th:text="${order.deliveryAddress.contactPhone}"></p>
+                            <p class="mb-1" th:text="${order.deliveryAddress.addressLine1}"></p>
+                            <p class="mb-1" th:if="${order.deliveryAddress.addressLine2}" th:text="${order.deliveryAddress.addressLine2}"></p>
+                            <p class="mb-0" th:text="${order.deliveryAddress.city} + ', ' + ${order.deliveryAddress.state} + ' - ' + ${order.deliveryAddress.postalCode}"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script th:inline="javascript">
+        // Tracking steps
+        const trackingSteps = [
+            { label: 'Order Placed', icon: 'fa-shopping-cart', completed: true, current: false, time: '[[${#temporals.format(order.createdAt, "hh:mm a")}]]' },
+            { label: 'Confirmed', icon: 'fa-check-circle', completed: [[${order.status != 'PENDING'}]], current: [[${order.status == 'CONFIRMED'}]], time: '' },
+            { label: 'Preparing', icon: 'fa-utensils', completed: [[${{'PREPARING','READY_FOR_PICKUP','OUT_FOR_DELIVERY','DELIVERED'}.contains(order.status)}]], current: [[${order.status == 'PREPARING'}]], time: '' },
+            { label: 'Ready for Pickup', icon: 'fa-box', completed: [[${{'READY_FOR_PICKUP','OUT_FOR_DELIVERY','DELIVERED'}.contains(order.status)}]], current: [[${order.status == 'READY_FOR_PICKUP'}]], time: '' },
+            { label: 'Out for Delivery', icon: 'fa-motorcycle', completed: [[${{'OUT_FOR_DELIVERY','DELIVERED'}.contains(order.status)}]], current: [[${order.status == 'OUT_FOR_DELIVERY'}]], time: '' },
+            { label: 'Delivered', icon: 'fa-check-double', completed: [[${order.status == 'DELIVERED'}]], current: [[${order.status == 'DELIVERED'}]], time: [[${order.actualDeliveryTime != null ? #temporals.format(order.actualDeliveryTime, 'hh:mm a') : ''}]] }
+        ];
+
+        // Simulate driver movement
+        let driverPosition = 50;
+        const driverMarker = document.getElementById('driverMarker');
+        
+        function animateDriver() {
+            if (driverMarker) {
+                driverPosition += 0.5;
+                if (driverPosition > 80) driverPosition = 15;
+                driverMarker.style.left = driverPosition + '%';
+                driverMarker.style.top = (20 + driverPosition * 0.6) + '%';
+            }
+        }
+
+        // Animate driver for active orders
+        if ('[[${order.status}]]' === 'OUT_FOR_DELIVERY' || '[[${order.status}]]' === 'IN_TRANSIT') {
+            setInterval(animateDriver, 100);
+        }
+
+        // Map view toggle
+        document.querySelectorAll('[data-map-view]').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('[data-map-view]').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+            });
+        });
+
+        function getStatusIcon(status) {
+            const icons = {
+                'PENDING': 'fa-clock',
+                'CONFIRMED': 'fa-check-circle',
+                'PREPARING': 'fa-utensils',
+                'READY_FOR_PICKUP': 'fa-box',
+                'OUT_FOR_DELIVERY': 'fa-motorcycle',
+                'DELIVERED': 'fa-check-double',
+                'CANCELLED': 'fa-times-circle',
+                'REFUNDED': 'fa-undo'
+            };
+            return icons[status] || 'fa-question';
+        }
+
+        function getStatusIconClass(status) {
+            const classes = {
+                'PENDING': 'text-warning',
+                'CONFIRMED': 'text-info',
+                'PREPARING': 'text-primary',
+                'READY_FOR_PICKUP': 'text-secondary',
+                'OUT_FOR_DELIVERY': 'text-warning',
+                'DELIVERED': 'text-success',
+                'CANCELLED': 'text-danger',
+                'REFUNDED': 'text-dark'
+            };
+            return classes[status] || 'text-secondary';
+        }
+
+        function getStatusMessage(status) {
+            const messages = {
+                'PENDING': 'Your order is being processed',
+                'CONFIRMED': 'Restaurant has confirmed your order',
+                'PREPARING': 'Your food is being prepared',
+                'READY_FOR_PICKUP': 'Order is ready for pickup',
+                'OUT_FOR_DELIVERY': 'Your order is on the way!',
+                'DELIVERED': 'Your order has been delivered',
+                'CANCELLED': 'Order has been cancelled',
+                'REFUNDED': 'Refund has been processed'
+            };
+            return messages[status] || 'Unknown status';
+        }
+    </script>
+
+    <style>
+        .map-marker {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            color: white;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            border: 3px solid white;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .map-marker:hover {
+            transform: scale(1.2);
+        }
+        .restaurant-marker { background: #198754; }
+        .driver-marker { background: #0d6efd; z-index: 10; }
+        .customer-marker { background: #dc3545; }
+        .pulse::before {
+            content: '';
+            position: absolute;
+            top: -6px;
+            left: -6px;
+            right: -6px;
+            bottom: -6px;
+            border-radius: 50%;
+            border: 2px solid #0d6efd;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(1.5); opacity: 0; }
+        }
+        .route-path {
+            animation: dash 10s linear infinite;
+        }
+        @keyframes dash {
+            to { stroke-dashoffset: -100; }
+        }
+
+        .progress-steps {
+            display: flex;
+            position: relative;
+        }
+        .progress-step {
+            flex: 1;
+            text-align: center;
+            position: relative;
+            z-index: 2;
+        }
+        .step-circle {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #dee2e6;
+            border: 3px solid #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 8px;
+            color: #6c757d;
+            transition: all 0.3s;
+        }
+        .progress-step.completed .step-circle {
+            background: #198754;
+            color: #fff;
+        }
+        .progress-step.current .step-circle {
+            background: #0d6efd;
+            color: #fff;
+            box-shadow: 0 0 0 4px rgba(13, 110, 253, 0.25);
+        }
+        .step-label {
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: #6c757d;
+        }
+        .progress-step.completed .step-label,
+        .progress-step.current .step-label {
+            color: #212529;
+        }
+        .step-time {
+            font-size: 0.65rem;
+            color: #198754;
+        }
+        .progress-line {
+            position: absolute;
+            top: 18px;
+            left: 50%;
+            right: -50%;
+            height: 3px;
+            background: #dee2e6;
+            z-index: 1;
+        }
+        .progress-line.completed {
+            background: #198754;
+        }
+        .status-icon i {
+            transition: all 0.3s;
+        }
+    </style>
+</body>
+</html>

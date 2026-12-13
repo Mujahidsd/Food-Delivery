@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html xmlns:th="https://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layout}">
+<head>
+    <title>Shopping Cart - Food Delivery</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <div class="container py-5">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1 class="mb-0"><i class="fas fa-shopping-cart me-2"></i>Shopping Cart</h1>
+                <a th:href="@{/web/}" class="btn btn-outline-primary">
+                    <i class="fas fa-arrow-left me-1"></i>Continue Shopping
+                </a>
+            </div>
+
+            <div class="row" th:if="${cart != null and cart.totalItems != null and cart.totalItems > 0}">
+                <!-- Cart Items -->
+                <div class="col-lg-8">
+                    <div class="card shadow-sm mb-4">
+                        <div class="card-header bg-white">
+                            <h5 class="mb-0">Items (<span th:text="${cart.totalItems}">0</span>)</h5>
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table table-hover mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th style="width: 80px;">Image</th>
+                                            <th>Item</th>
+                                            <th style="width: 150px;">Price</th>
+                                            <th style="width: 150px;">Quantity</th>
+                                            <th style="width: 120px;">Total</th>
+                                            <th style="width: 50px;"></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr th:each="item : ${cart.items}">
+                                            <td>
+                                                <img th:src="${item.imageUrl}" th:alt="${item.name}" 
+                                                     class="rounded" style="width: 60px; height: 60px; object-fit: cover;"
+                                                     src="https://images.unsplash.com/photo-1565299624946-b28f40a0ca4b?w=60&h=60&fit=crop"
+                                                     onerror="this.src='https://images.unsplash.com/photo-1565299624946-b28f40a0ca4b?w=60&h=60&fit=crop'">
+                                            </td>
+                                            <td>
+                                                <h6 class="mb-1" th:text="${item.name}"></h6>
+                                                <small class="text-muted" th:text="${item.specialInstructions}"></small>
+                                                <div class="mt-1">
+                                                    <span class="badge" th:classappend="${item.isVegetarian} ? 'bg-success' : 'bg-warning text-dark'" th:text="${item.isVegetarian} ? 'Veg' : 'Non-Veg'"></span>
+                                                    <span class="badge bg-info text-dark ms-1" th:text="${item.preparationTimeMinutes} + ' min'"></span>
+                                                </div>
+                                            </td>
+                                            <td class="align-middle">
+                                                <span class="fw-bold" th:text="'₹' + ${item.unitPrice}"></span>
+                                            </td>
+                                            <td class="align-middle">
+                                                <div class="input-group input-group-sm" style="width: 120px;">
+                                                    <button class="btn btn-outline-secondary" type="button" 
+                                                            th:data-menu-item-id="${item.menuItemId}"
+                                                            onclick="updateQuantity(this, -1)" aria-label="Decrease">
+                                                        <i class="fas fa-minus"></i>
+                                                    </button>
+                                                    <input type="text" class="form-control text-center quantity-input" 
+                                                           th:value="${item.quantity}"
+                                                           th:data-menu-item-id="${item.menuItemId}"
+                                                           readonly>
+                                                    <button class="btn btn-outline-secondary" type="button" 
+                                                            th:data-menu-item-id="${item.menuItemId}"
+                                                            onclick="updateQuantity(this, 1)" aria-label="Increase">
+                                                        <i class="fas fa-plus"></i>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                            <td class="align-middle">
+                                                <span class="fw-bold text-primary" th:text="'₹' + ${item.totalPrice}"></span>
+                                            </td>
+                                            <td class="align-middle">
+                                                <button class="btn btn-sm btn-outline-danger" 
+                                                        th:data-menu-item-id="${item.menuItemId}"
+                                                        onclick="removeItem(this)" aria-label="Remove item">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Restaurant Info -->
+                    <div class="card shadow-sm" th:if="${cart.restaurantId != null}">
+                        <div class="card-body">
+                            <h6 class="mb-3"><i class="fas fa-store me-2"></i>Restaurant</h6>
+                            <div class="d-flex align-items-center">
+                                <div class="me-3">
+                                    <i class="fas fa-utensils fa-2x text-primary"></i>
+                                </div>
+                                <div>
+                                    <p class="mb-1 fw-bold" th:text="${cart.restaurantName ?: 'Restaurant'}"></p>
+                                    <small class="text-muted">Delivery fee: <span th:text="'₹' + ${cart.deliveryFee}"></span></small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Order Summary -->
+                <div class="col-lg-4">
+                    <div class="card shadow-sm sticky-top" style="top: 100px;">
+                        <div class="card-header bg-white">
+                            <h5 class="mb-0">Order Summary</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>Subtotal</span>
+                                <span class="fw-bold" th:text="'₹' + ${cart.subtotal}"></span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>Delivery Fee</span>
+                                <span class="fw-bold" th:text="'₹' + ${cart.deliveryFee}"></span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>Tax (5%)</span>
+                                <span class="fw-bold" th:text="'₹' + ${cart.taxAmount}"></span>
+                            </div>
+                            <div th:if="${cart.discountAmount > 0}" class="d-flex justify-content-between mb-2 text-success">
+                                <span>Discount</span>
+                                <span class="fw-bold" th:text="'-₹' + ${cart.discountAmount}"></span>
+                            </div>
+                            <hr>
+                            <div class="d-flex justify-content-between mb-3">
+                                <span class="fs-5 fw-bold">Total</span>
+                                <span class="fs-5 fw-bold text-primary" th:text="'₹' + ${cart.totalAmount}"></span>
+                            </div>
+                            
+                            <div class="d-grid gap-2">
+                                <a th:href="@{/web/checkout}" class="btn btn-primary btn-lg">
+                                    <i class="fas fa-credit-card me-2"></i>Proceed to Checkout
+                                </a>
+                                <button class="btn btn-outline-secondary" onclick="clearCart()">
+                                    <i class="fas fa-trash me-2"></i>Clear Cart
+                                </button>
+                            </div>
+                            
+                            <div class="mt-3 p-3 bg-light rounded">
+                                <small class="text-muted">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    Your cart is saved in Redis cache for 30 minutes.
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Empty Cart -->
+            <div class="text-center py-5" th:if="${cart == null or cart.totalItems == null or cart.totalItems == 0}">
+                <i class="fas fa-shopping-cart fa-4x text-muted mb-3"></i>
+                <h3>Your cart is empty</h3>
+                <p class="text-muted mb-4">Looks like you haven't added any items yet.</p>
+                <a th:href="@{/web/}" class="btn btn-primary btn-lg">
+                    <i class="fas fa-utensils me-2"></i>Browse Restaurants
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script th:inline="javascript">
+        function updateQuantity(button, delta) {
+            const menuItemId = button.dataset.menuItemId;
+            const input = document.querySelector(`.quantity-input[data-menu-item-id="${menuItemId}"]`);
+            let quantity = parseInt(input.value) + delta;
+            
+            if (quantity < 1) {
+                if (confirm('Remove this item from cart?')) {
+                    removeItem(button);
+                }
+                return;
+            }
+            
+            fetch(/*[[@{/cart/items/}]]*/ '/api/cart/items/' + menuItemId, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-User-Id': '1'
+                },
+                body: JSON.stringify({ quantity: quantity })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    updateCartDisplay(data.data);
+                    showToast('Updated', 'Cart updated successfully', 'success');
+                } else {
+                    showToast('Error', data.message, 'danger');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showToast('Error', 'Failed to update cart', 'danger');
+            });
+        }
+
+        function removeItem(button) {
+            const menuItemId = button.dataset.menuItemId;
+            
+            fetch(/*[[@{/cart/items/}]]*/ '/api/cart/items/' + menuItemId, {
+                method: 'DELETE',
+                headers: { 'X-User-Id': '1' }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    updateCartDisplay(data.data);
+                    showToast('Removed', 'Item removed from cart', 'success');
+                } else {
+                    showToast('Error', data.message, 'danger');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showToast('Error', 'Failed to remove item', 'danger');
+            });
+        }
+
+        function clearCart() {
+            if (confirm('Are you sure you want to clear your cart?')) {
+                fetch(/*[[@{/cart}]]*/ '/api/cart', {
+                    method: 'DELETE',
+                    headers: { 'X-User-Id': '1' }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        location.reload();
+                    } else {
+                        showToast('Error', data.message, 'danger');
+                    }
+                });
+            }
+        }
+
+        function updateCartDisplay(cart) {
+            if (!cart || cart.items.length === 0) {
+                location.reload();
+                return;
+            }
+            
+            // Update cart count
+            document.querySelectorAll('.cart-count').forEach(el => {
+                el.textContent = cart.totalItems;
+            });
+            
+            // Update summary
+            document.querySelectorAll('[th-text*="subtotal"]').forEach(el => el.textContent = '₹' + cart.subtotal);
+            document.querySelectorAll('[th-text*="deliveryFee"]').forEach(el => el.textContent = '₹' + cart.deliveryFee);
+            document.querySelectorAll('[th-text*="taxAmount"]').forEach(el => el.textContent = '₹' + cart.taxAmount);
+            document.querySelectorAll('[th-text*="totalAmount"]').forEach(el => el.textContent = '₹' + cart.totalAmount);
+        }
+
+        function showToast(title, message, type = 'info') {
+            const toastContainer = document.getElementById('toastContainer') || createToastContainer();
+            const toast = document.createElement('div');
+            toast.className = `toast align-items-center text-white bg-${type} border-0`;
+            toast.setAttribute('role', 'alert');
+            toast.innerHTML = `
+                <div class="d-flex">
+                    <div class="toast-body">
+                        <strong>${title}</strong><br>${message}
+                    </div>
+                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                </div>
+            `;
+            toastContainer.appendChild(toast);
+            const bsToast = new bootstrap.Toast(toast);
+            bsToast.show();
+            toast.addEventListener('hidden.bs.toast', () => toast.remove());
+        }
+
+        function createToastContainer() {
+            const container = document.createElement('div');
+            container.id = 'toastContainer';
+            container.className = 'toast-container position-fixed bottom-0 end-0 p-3';
+            container.style.zIndex = '9999';
+            document.body.appendChild(container);
+            return container;
+        }
+    </script>
+</body>
+</html>
