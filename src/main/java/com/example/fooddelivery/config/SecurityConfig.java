@@ -44,7 +44,7 @@ public class SecurityConfig {
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             .csrf(csrf -> csrf.disable())
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/api/public/**", "/h2-console/**", "/web/**", "/restaurants/**", "/cart/**", "/orders/**", "/deliveries/**", "/payments/**").permitAll()
+                .requestMatchers("/api/public/**", "/h2-console/**", "/restaurants/**", "/cart/**", "/orders/**", "/deliveries/**", "/payments/**").permitAll()
                 .anyRequest().authenticated()
             )
             .headers(headers -> headers

@@ -16,12 +16,12 @@ A comprehensive food delivery application (like Swiggy/Zomato) demonstrating rea
                     │  (Events)   │
                     └──────┬──────┘
                            │
-          ┌────────────────┼────────────────┐
-          ▼                ▼                ▼
-    ┌──────────┐    ┌──────────┐    ┌──────────┐
-    │Order Svc │    │Payment Svc│   │Delivery  │
-    │          │    │          │   │  Svc     │
-    └──────────┘    └──────────┘    └──────────┘
+           ┌────────────────┼────────────────┐
+           ▼                ▼                ▼
+     ┌──────────┐    ┌──────────┐    ┌──────────┐
+     │Order Svc │    │Payment Svc│   │Delivery  │
+     │          │    │          │   │  Svc     │
+     └──────────┘    └──────────┘    └──────────┘
 ```
 
 ## 🚀 Quick Start
@@ -30,6 +30,7 @@ A comprehensive food delivery application (like Swiggy/Zomato) demonstrating rea
 
 - Java 17+
 - Maven 3.8+
+- Node.js 18+ (for React frontend)
 - Docker & Docker Compose
 
 ### 1. Start Infrastructure (Redis & Kafka)
@@ -47,10 +48,13 @@ This starts:
 ### 2. Build & Run Application
 
 ```bash
+# Set Java 17
+$env:JAVA_HOME = "C:\Program Files\Java\jdk-17.0.1"
+
 # Build
 mvn clean package -DskipTests
 
-# Run
+# Run (port 8083)
 mvn spring-boot:run
 ```
 
@@ -59,12 +63,29 @@ Or run the JAR:
 java -jar target/food-delivery-1.0.0.jar
 ```
 
-### 3. Access Application
+### 3. Run React Frontend
 
-- **Web UI**: http://localhost:8081/api/web/
-- **API Base**: http://localhost:8081/api
-- **H2 Console**: http://localhost:8081/api/h2-console (PostgreSQL is configured by default)
-- **Actuator**: http://localhost:8081/api/actuator/health
+```bash
+# Navigate to React frontend directory
+cd food-delivery-ui
+
+# Install dependencies
+npm install
+
+# Start development server (port 3000)
+npm run dev
+```
+
+### 4. Access Application
+
+| Frontend | URL |
+|----------|-----|
+| **React SPA** | http://localhost:3000/ |
+| **Spring Boot API** | http://localhost:8083/api |
+| **Kafka UI** | http://localhost:8081 |
+| **Redis Commander** | http://localhost:8082 |
+
+---
 
 ## 🎯 Key Features Demonstrated
 
@@ -86,32 +107,44 @@ java -jar target/food-delivery-1.0.0.jar
 | Payment Processed | `food-delivery.payments` | Notification, Order |
 | Delivery Assigned | `food-delivery.deliveries` | Notification, Partner App |
 
-## 📱 Application Pages
+---
+
+## 📱 Application Pages (React)
 
 | Page | URL | Description |
 |------|-----|-------------|
-| Home | `/api/web/` | Restaurant discovery |
-| Restaurant Detail | `/api/web/restaurants/{id}` | Menu browsing |
-| Cart | `/api/web/cart` | Redis-cached cart |
-| Checkout | `/api/web/checkout` | Order placement |
-| Orders | `/api/web/orders` | Order history |
-| Order Detail | `/api/web/orders/{id}` | Tracking & details |
-| Live Tracking | `/api/web/tracking/{orderNumber}` | Delivery tracking |
-| Admin Dashboard | `/api/web/admin/dashboard` | Metrics & monitoring |
-| Partner Dashboard | `/api/web/partner/dashboard` | Delivery partner view |
+| Home | `/` | Restaurant discovery |
+| Restaurant List | `/restaurants` | Search, filter, sort |
+| Restaurant Detail | `/restaurants/:id` | Menu browsing |
+| Cart | `/cart` | Redis-cached cart |
+| Checkout | `/checkout` | Order placement |
+| Orders | `/orders` | Order history |
+| Order Detail | `/orders/:id` | Tracking & details |
+| Live Tracking | `/tracking/:orderNumber` | Delivery tracking |
+| Not Found | `*` | Friendly 404 page |
+
+---
 
 ## 🔧 Configuration
 
-### Application Properties (`application.yml`)
+### Application Properties (`application.properties`)
 
-```yaml
-spring:
-  data:
-    redis:
-      host: localhost
-      port: 6379
-  kafka:
-    bootstrap-servers: localhost:9092
+```properties
+server.port=8083
+server.servlet.context-path=/api
+
+# Redis
+spring.data.redis.host=localhost
+spring.data.redis.port=6379
+
+# Kafka
+spring.kafka.bootstrap-servers=localhost:9092
+
+# Database (PostgreSQL)
+spring.datasource.url=jdbc:postgresql://localhost:5432/postgres
+spring.datasource.username=postgres
+spring.datasource.password=77667766
+spring.jpa.hibernate.ddl-auto=update
 ```
 
 ### Kafka Topics (Auto-created)
@@ -120,16 +153,18 @@ spring:
 - `food-delivery.deliveries` (3 partitions)
 - `food-delivery.notifications` (3 partitions)
 
+---
+
 ## 🧪 Testing the Flow
 
 ### 1. Browse Restaurants
 ```bash
-curl http://localhost:8081/api/restaurants
+curl http://localhost:8083/api/restaurants
 ```
 
 ### 2. Add to Cart (uses Redis)
 ```bash
-curl -X POST http://localhost:8081/api/cart/items \
+curl -X POST http://localhost:8083/api/cart/items \
   -H "Content-Type: application/json" \
   -H "X-User-Id: 1" \
   -d '{"menuItemId": 1, "quantity": 2}'
@@ -137,12 +172,12 @@ curl -X POST http://localhost:8081/api/cart/items \
 
 ### 3. View Cart (from Redis cache)
 ```bash
-curl http://localhost:8081/api/cart -H "X-User-Id: 1"
+curl http://localhost:8083/api/cart -H "X-User-Id: 1"
 ```
 
 ### 4. Place Order (triggers Kafka events)
 ```bash
-curl -X POST http://localhost:8081/api/orders \
+curl -X POST http://localhost:8083/api/orders \
   -H "Content-Type: application/json" \
   -H "X-User-Id: 1" \
   -d '{
@@ -164,17 +199,19 @@ Visit **Kafka UI** at http://localhost:8081 to see events flowing through topics
 ### 6. Monitor Redis
 Visit **Redis Commander** at http://localhost:8082 to inspect cached carts, restaurants, etc.
 
+---
+
 ## 📊 Monitoring Endpoints
 
 ```bash
 # Health check
-curl http://localhost:8081/api/actuator/health
+curl http://localhost:8083/api/actuator/health
 
 # Metrics
-curl http://localhost:8081/api/actuator/metrics
-
-# Redis cache stats (via Admin Dashboard)
+curl http://localhost:8083/api/actuator/metrics
 ```
+
+---
 
 ## 🐳 Docker Commands
 
@@ -195,6 +232,8 @@ docker-compose down -v
 # Restart specific service
 docker-compose restart kafka
 ```
+
+---
 
 ## 🔍 Key Implementation Details
 
@@ -233,12 +272,14 @@ public class OrderEventConsumer {
 }
 ```
 
+---
+
 ## 📁 Project Structure
 
 ```
 src/main/java/com/example/fooddelivery/
-├── config/          # Redis, Kafka, Async configuration
-├── controller/      # REST & Web controllers
+├── config/          # Redis, Kafka, Async, Security configuration
+├── controller/      # REST controllers
 ├── consumer/        # Kafka event consumers
 ├── dto/             # Data transfer objects
 ├── event/           # Kafka event classes
@@ -250,24 +291,40 @@ src/main/java/com/example/fooddelivery/
 ```
 
 ```
-src/main/resources/
-├── static/
-│   ├── css/
-│   │   └── style.css          # Custom design system (scoped classes)
-│   └── js/
-│       └── app.js             # Main client-side logic
-└── templates/
-    ├── layout.html            # Base layout with navbar/footer
-    ├── index.html             # Home page
-    ├── restaurant-detail.html # Restaurant menu
-    ├── cart.html              # Shopping cart
-    ├── checkout.html          # Order placement
-    ├── orders.html            # Order history
-    ├── order-detail.html      # Order tracking
-    ├── tracking.html          # Live delivery tracking
-    ├── admin/dashboard.html   # Admin metrics
-    └── partner/dashboard.html # Delivery partner view
+food-delivery-ui/
+├── public/
+│   └── favicon.svg
+├── src/
+│   ├── components/
+│   │   ├── ui/           # Reusable UI components
+│   │   ├── Navbar.jsx
+│   │   ├── CartSidebar.jsx
+│   │   ├── Footer.jsx
+│   │   └── RestaurantCard.jsx
+│   ├── pages/
+│   │   ├── HomePage.jsx
+│   │   ├── RestaurantListPage.jsx
+│   │   ├── RestaurantDetailPage.jsx
+│   │   ├── CartPage.jsx
+│   │   ├── CheckoutPage.jsx
+│   │   ├── OrdersPage.jsx
+│   │   ├── OrderDetailPage.jsx
+│   │   ├── TrackingPage.jsx
+│   │   └── NotFoundPage.jsx
+│   ├── store/
+│   │   └── index.js      # Zustand stores
+│   ├── services/
+│   │   └── api.js        # API service layer
+│   ├── types/
+│   │   └── index.js      # JSDoc type definitions
+│   ├── utils/
+│   │   └── helpers.js    # Utility functions
+│   ├── App.jsx
+│   ├── main.jsx
+│   └── index.css
 ```
+
+---
 
 ## 🎓 Learning Outcomes
 
@@ -300,92 +357,131 @@ This project demonstrates:
    - Delivery tracking
    - Multi-role dashboards (Admin, Partner, Customer)
 
-5. **Scalable CSS Architecture**
-   - **Scoped component classes** (`.fd-btn`, `.fd-badge`, `.fd-card`, `.fd-table`, `.fd-navbar`, `.fd-modal`, `.fd-toast`, `.fd-form-control`)
-   - **Bootstrap compatibility** - original classes (`.btn`, `.badge`, `.table`, etc.) work alongside scoped classes
-   - **CSS Custom Properties** for theming (colors, spacing, shadows, radii, transitions)
-   - **No global Bootstrap overrides** - prevents conflicts and unexpected behavior
-   - **Design tokens** in `:root` for consistent theming
+5. **React Frontend (Modern SPA)**
+   - React 18 with JavaScript + Vite
+   - Tailwind CSS for styling
+   - Framer Motion for animations
+   - Zustand for state management
+   - Axios for API calls
+   - Responsive, accessible design
 
-## 🎨 UI / CSS Architecture
+---
 
-### Design System (`src/main/resources/static/css/style.css`)
+## ⚛️ React Frontend Architecture
 
-The project uses a **scoped CSS methodology** to avoid conflicts with Bootstrap:
+### Tech Stack
+- **React 18** with JavaScript
+- **Vite** for fast development and building
+- **Tailwind CSS** for styling
+- **Framer Motion** for animations
+- **React Router v6** for routing
+- **Zustand** for state management
+- **Axios** for API calls
+- **React Hot Toast** for notifications
+- **Lucide React** for icons
+- **date-fns** for date formatting
 
-| Component | Bootstrap Class | Scoped Class | Description |
-|-----------|-----------------|--------------|-------------|
-| Buttons | `.btn`, `.btn-primary` | `.fd-btn`, `.fd-btn-primary` | Gradient buttons with shadows |
-| Badges | `.badge`, `.badge-success` | `.fd-badge`, `.fd-badge-success` | Pill-shaped status indicators |
-| Cards | `.card` | `.fd-card` | Elevated cards with hover effects |
-| Tables | `.table`, `.table-hover` | `.fd-table`, `.fd-table-hover` | Styled data tables |
-| Forms | `.form-control`, `.form-label` | `.fd-form-control`, `.fd-form-label` | Styled form inputs |
-| Navbar | `.navbar` | `.fd-navbar` | Glassmorphism header |
-| Modals | `.modal` | `.fd-modal` | Rounded, shadowed dialogs |
-| Toasts | `.toast` | `.fd-toast` | Notification toasts |
+### Project Structure
+```
+food-delivery-ui/
+├── public/
+│   └── favicon.svg
+├── src/
+│   ├── components/
+│   │   ├── ui/           # Reusable UI components
+│   │   ├── Navbar.jsx
+│   │   ├── CartSidebar.jsx
+│   │   ├── Footer.jsx
+│   │   └── RestaurantCard.jsx
+│   ├── pages/
+│   │   ├── HomePage.jsx
+│   │   ├── RestaurantListPage.jsx
+│   │   ├── RestaurantDetailPage.jsx
+│   │   ├── CartPage.jsx
+│   │   ├── CheckoutPage.jsx
+│   │   ├── OrdersPage.jsx
+│   │   ├── OrderDetailPage.jsx
+│   │   ├── TrackingPage.jsx
+│   │   └── NotFoundPage.jsx
+│   ├── store/
+│   │   └── index.js      # Zustand stores
+│   ├── services/
+│   │   └── api.js        # API service layer
+│   ├── types/
+│   │   └── index.js      # JSDoc type definitions
+│   ├── utils/
+│   │   └── helpers.js    # Utility functions
+│   ├── App.jsx
+│   ├── main.jsx
+│   └── index.css
+```
 
-### CSS Custom Properties (Design Tokens)
+### Key Features
 
-```css
-:root {
-  --color-primary: #e84545;
-  --color-primary-dark: #d13434;
-  --color-success: #38a169;
-  --color-warning: #d69e2e;
-  --color-danger: #e53e3e;
-  
-  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-  --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1);
-  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1);
-  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1);
-  --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1);
-  
-  --radius: 0.5rem;
-  --radius-lg: 1rem;
-  --radius-xl: 1.5rem;
-  
-  --transition-fast: 150ms ease;
-  --transition: 200ms ease;
+#### Pages
+- **Home** - Hero section, cuisine categories, popular restaurants, features
+- **Restaurant List** - Search, filter by cuisine, sort, grid/list view
+- **Restaurant Detail** - Menu with categories, add to cart, item details
+- **Cart** - Quantity management, price breakdown, promo code
+- **Checkout** - Address selection, payment methods (UPI, Cards, Wallet, Net Banking, COD), order summary
+- **Orders** - Tabbed view (All/Active/Past), status timeline
+- **Order Detail** - Full order info, progress tracker, delivery/payment details
+- **Tracking** - Live order tracking, delivery partner info, map placeholder
+
+#### UI Components
+- Button (variants: primary, secondary, outline, ghost, danger)
+- Input/Textarea with validation
+- Card (variants: default, hover, gradient-border)
+- Badge (variants: default, success, warning, danger, info, primary)
+- Modal with animations
+- Skeleton loaders
+- Portal for modals
+
+#### Animations
+- Page transitions with Framer Motion
+- Micro-interactions (hover, tap, loading states)
+- Staggered list animations
+- Progress indicators
+- Cart sidebar slide-in
+
+#### State Management
+- **Cart Store** - Persisted to localStorage
+- **User Store** - Addresses, user info
+- **UI Store** - Loading, search, filters
+
+### Configuration
+
+#### API Proxy (vite.config.js)
+```javascript
+server: {
+  port: 3000,
+  proxy: {
+    '/api': {
+      target: 'http://localhost:8083',
+      changeOrigin: true,
+    },
+  },
 }
 ```
 
-### Why Scoped Classes?
+#### CORS (Spring Boot SecurityConfig)
+Configured for `http://localhost:3000` and `http://localhost:5173`
 
-**Problem**: Original `style.css` globally overrode Bootstrap classes (`.btn`, `.badge`, `.card`, `.table`, `.navbar`, `.modal`, `.toast`), causing:
-- Broken Bootstrap components
-- Unexpected styling conflicts
-- Difficult debugging
+### Responsive Design
+- Mobile-first approach
+- Breakpoints: sm (640px), md (768px), lg (1024px), xl (1280px)
+- Touch-friendly interactions
+- Optimized for all screen sizes
 
-**Solution**: Scoped classes (`.fd-*`) coexist with Bootstrap:
-```css
-/* Both work - backward compatible */
-.btn, .fd-btn { ... }
-.badge, .fd-badge { ... }
-.table th, .fd-table th { ... }
-```
+### Accessibility
+- Semantic HTML
+- ARIA labels and roles
+- Keyboard navigation
+- Focus indicators
+- Color contrast compliance
+- Screen reader support
 
-### Usage in Templates
-
-```html
-<!-- Use standard Bootstrap (existing templates) -->
-<button class="btn btn-primary">Order</button>
-<span class="badge bg-success">Delivered</span>
-<table class="table table-hover">...</table>
-
-<!-- Or use scoped classes (new components) -->
-<button class="fd-btn fd-btn-primary">Order</button>
-<span class="fd-badge fd-badge-success">Delivered</span>
-<table class="fd-table fd-table-hover">...</table>
-```
-
-### Fixed Issues
-
-- ✅ Navbar glassmorphism without breaking dropdowns
-- ✅ Buttons with gradients while keeping `.btn-outline-*` working
-- ✅ Cards with custom shadows while preserving `.card-header`/`.card-footer`
-- ✅ Form inputs with focus rings while keeping validation styles
-- ✅ Tables with custom headers while `.table-striped`/`.table-hover` work
-- ✅ Modals/Toasts with custom styling without breaking Bootstrap JS
+---
 
 ## 🛠️ Troubleshooting
 
@@ -413,11 +509,16 @@ docker exec food-delivery-redis redis-cli info memory
 ### Application Won't Start
 ```bash
 # Check port conflicts
-netstat -an | grep -E "(8081|6379|9092)"
+netstat -an | grep -E "(8083|6379|9092)"
+
+# Kill process on port
+taskkill /F /PID <PID>
 
 # Run with debug logging
 mvn spring-boot:run -Dspring-boot.run.arguments="--logging.level.com.example.fooddelivery=DEBUG"
 ```
+
+---
 
 ## 📝 License
 
@@ -433,4 +534,4 @@ MIT License - Feel free to use for learning and development.
 
 ---
 
-**Built with ❤️ using Spring Boot 3, Redis, and Apache Kafka**
+**Built with ❤️ using Spring Boot 3, Redis, Apache Kafka, React 18, Vite, and Tailwind CSS**

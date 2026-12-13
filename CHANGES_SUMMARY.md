@@ -1,7 +1,7 @@
 # Food Delivery App - Migration & Fixes Summary
 
 ## Overview
-This document summarizes all changes made to migrate the Food Delivery application from H2 to PostgreSQL, fix serialization issues, and resolve configuration problems.
+This document summarizes all changes made to migrate the Food Delivery application from H2 to PostgreSQL, fix serialization issues, resolve configuration problems, and add a React frontend.
 
 ---
 
@@ -61,11 +61,26 @@ public class SecurityConfig {
     }
 
     @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration configuration = new CorsConfiguration();
+        configuration.setAllowedOrigins(List.of("http://localhost:3000", "http://localhost:5173", "http://127.0.0.1:3000", "http://127.0.0.1:5173"));
+        configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
+        configuration.setAllowedHeaders(Arrays.asList("*"));
+        configuration.setAllowCredentials(true);
+        configuration.setMaxAge(3600L);
+
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", configuration);
+        return source;
+    }
+
+    @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
+            .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             .csrf(csrf -> csrf.disable())
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/api/public/**", "/h2-console/**", "/web/**").permitAll()
+                .requestMatchers("/api/public/**", "/h2-console/**", "/restaurants/**", "/cart/**", "/orders/**", "/deliveries/**", "/payments/**").permitAll()
                 .anyRequest().authenticated()
             )
             .headers(headers -> headers
@@ -76,7 +91,8 @@ public class SecurityConfig {
 }
 ```
 - Added `BCryptPasswordEncoder` bean (fixes PasswordEncoder injection issue)
-- Configured public access for `/web/**` endpoints
+- Configured CORS for React frontend (localhost:3000, 5173)
+- Configured public access for REST API endpoints
 
 ---
 
@@ -134,15 +150,8 @@ public CacheManager cacheManager(RedisConnectionFactory connectionFactory, Objec
 
 ## 5. Controller Route Fixes
 
-### 5.1 WebController.java
-**File:** `src/main/java/com/example/fooddelivery/controller/WebController.java`
-```java
-@Controller
-@RequestMapping("/web")  // Added this
-@RequiredArgsConstructor
-public class WebController {
-```
-- Added `@RequestMapping("/web")` to prevent route conflicts with OrderController
+### 5.1 WebController.java (Removed)
+- **Removed** Thymeleaf WebController entirely (replaced by React frontend)
 
 ---
 
@@ -173,10 +182,10 @@ Created missing event classes referenced in Kafka configuration:
 ### 8.1 Server Port
 **File:** `src/main/resources/application.properties`
 ```properties
-server.port=8081
+server.port=8083
 server.servlet.context-path=/api
 ```
-- Changed from 8080 to 8081 to avoid conflicts
+- Changed from 8081 to 8083 to avoid conflict with Kafka UI (port 8081)
 
 ---
 
@@ -184,14 +193,12 @@ server.servlet.context-path=/api
 
 | Endpoint | URL |
 |----------|-----|
-| Homepage | http://localhost:8081/api/web/ |
-| Restaurant Detail | http://localhost:8081/api/web/restaurants/{id} |
-| Cart | http://localhost:8081/api/web/cart |
-| Checkout | http://localhost:8081/api/web/checkout |
-| Orders | http://localhost:8081/api/web/orders |
-| Order Detail | http://localhost:8081/api/web/orders/{id} |
-| Tracking | http://localhost:8081/api/web/tracking/{orderNumber} |
-| Actuator | http://localhost:8081/api/actuator |
+| Homepage (React) | http://localhost:3000/ |
+| API Base | http://localhost:8083/api |
+| Restaurants | http://localhost:8083/api/restaurants |
+| Cart | http://localhost:8083/api/cart |
+| Orders | http://localhost:8083/api/orders |
+| Actuator | http://localhost:8083/api/actuator |
 
 ---
 
@@ -218,10 +225,17 @@ All tables have proper foreign key constraints.
 $env:JAVA_HOME = "C:\Program Files\Java\jdk-17.0.1"
 
 # Navigate to project
-cd "M:\java projects\Redis_Kafka"
+cd "M:\java projects\Github\Food-Delivery"
 
-# Run
+# Terminal 1 - Start Infrastructure
+docker-compose up -d
+
+# Terminal 2 - Run Backend
 mvn spring-boot:run
+
+# Terminal 3 - Run Frontend
+cd food-delivery-ui
+npm run dev
 ```
 
 ---
@@ -241,3 +255,153 @@ mvn spring-boot:run
 4. **Java 17** (JDK 17.0.1+)
 
 5. **Maven** 3.10+
+
+6. **Node.js 18+** (for React frontend)
+
+---
+
+## 13. React Frontend (JavaScript + Vite)
+
+### 13.1 Overview
+Created a complete React 18 frontend with JavaScript, Vite, Tailwind CSS, and Framer Motion as a modern SPA alternative to the Thymeleaf server-rendered UI.
+
+### 13.2 Technology Stack
+- **React 18** with JavaScript (no TypeScript)
+- **Vite** for fast development and building
+- **Tailwind CSS** for styling with custom design tokens
+- **Framer Motion** for animations
+- **React Router v6** for routing
+- **Zustand** for state management
+- **Axios** for API calls
+- **React Hot Toast** for notifications
+- **Lucide React** for icons
+- **date-fns** for date formatting
+
+### 13.3 Project Structure
+```
+food-delivery-ui/
+├── public/
+│   └── favicon.svg
+├── src/
+│   ├── components/
+│   │   ├── ui/           # Reusable UI components (Button, Card, Input, Modal, Badge, Skeleton)
+│   │   ├── Navbar.jsx
+│   │   ├── CartSidebar.jsx
+│   │   ├── Footer.jsx
+│   │   └── RestaurantCard.jsx
+│   ├── pages/
+│   │   ├── HomePage.jsx
+│   │   ├── RestaurantListPage.jsx
+│   │   ├── RestaurantDetailPage.jsx
+│   │   ├── CartPage.jsx
+│   │   ├── CheckoutPage.jsx
+│   │   ├── OrdersPage.jsx
+│   │   ├── OrderDetailPage.jsx
+│   │   ├── TrackingPage.jsx
+│   │   └── NotFoundPage.jsx
+│   ├── store/
+│   │   └── index.js      # Zustand stores (cart, user, UI)
+│   ├── services/
+│   │   └── api.js        # Axios API service with interceptors
+│   ├── types/
+│   │   └── index.js      # JSDoc type definitions
+│   ├── utils/
+│   │   └── helpers.js    # Utility functions
+│   ├── App.jsx
+│   ├── main.jsx
+│   └── index.css
+```
+
+### 13.4 Key Features Implemented
+
+#### Pages
+- **Home** - Hero section, cuisine categories, popular restaurants, features
+- **Restaurant List** - Search, filter by cuisine, sort, grid/list view
+- **Restaurant Detail** - Menu with categories, add to cart, item details
+- **Cart** - Quantity management, price breakdown, promo code
+- **Checkout** - Address selection, payment methods (UPI, Cards, Wallet, Net Banking, COD), order summary
+- **Orders** - Tabbed view (All/Active/Past), status timeline
+- **Order Detail** - Full order info, progress tracker, delivery/payment details
+- **Tracking** - Live order tracking, delivery partner info, map placeholder
+- **NotFound** - Friendly 404 page
+
+#### UI Components
+- Button (variants: primary, secondary, outline, ghost, danger)
+- Input/Textarea with validation
+- Card (variants: default, hover, gradient-border)
+- Badge (variants: default, success, warning, danger, info, primary)
+- Modal with animations
+- Skeleton loaders
+- Portal for modals
+
+#### Animations
+- Page transitions with Framer Motion
+- Micro-interactions (hover, tap, loading states)
+- Staggered list animations
+- Progress indicators
+- Cart sidebar slide-in
+
+#### State Management
+- **Cart Store** - Persisted to localStorage, cross-restaurant handling
+- **User Store** - Addresses, user info
+- **UI Store** - Loading, search, filters
+
+### 13.5 Spring Boot Integration
+- Added CORS configuration in `SecurityConfig.java` for `http://localhost:3000` and `http://localhost:5173`
+- API service connects to existing REST endpoints at `/api/*`
+- Vite proxy configured for seamless development (`vite.config.js`)
+
+### 13.6 Access URLs
+| Frontend | URL |
+|----------|-----|
+| React (Client-side SPA) | http://localhost:3000/ |
+| Spring Boot API | http://localhost:8083/api |
+
+### 13.7 Commands
+```bash
+# Run React frontend
+cd food-delivery-ui
+npm install
+npm run dev
+
+# Build for production
+npm run build
+```
+
+### 13.8 Documentation
+- `REACT_FRONTEND_SUMMARY.md` - Detailed React frontend documentation
+- `README.md` - Updated with both frontend options
+- `QUICK_REFERENCE.md` - Updated with React frontend files
+
+---
+
+## 14. Infrastructure (Docker Compose)
+
+### 14.1 Services
+| Container | Image | Ports | Purpose | Health Check |
+|-----------|-------|-------|---------|--------------|
+| **redis** | redis:7-alpine | 6379 | Core caching | redis-cli ping |
+| **zookeeper** | confluentinc/cp-zookeeper:7.5.0 | 2181 | Kafka coordination | echo stat |
+| **kafka** | confluentinc/cp-kafka:7.5.0 | 9092, 9101 | Event streaming | kafka-broker-api-versions |
+| **kafka-ui** | provectuslabs/kafka-ui:latest | 8081 | Kafka monitoring | HTTP |
+| **redis-commander** | rediscommander/redis-commander:latest | 8082 | Redis monitoring | HTTP |
+
+### 14.2 Fixed Health Checks
+- **Kafka**: Uses `kafka-broker-api-versions --bootstrap-server localhost:9092` (via CMD-SHELL)
+- **Redis Commander**: Uses Node.js HTTP check on localhost:8081
+
+### 14.3 Commands
+```bash
+# Start all infrastructure
+docker-compose up -d
+
+# View logs
+docker-compose logs -f kafka
+docker-compose logs -f redis
+
+# Stop all
+docker-compose down
+
+# Stop and remove volumes
+docker-compose down -v
+```

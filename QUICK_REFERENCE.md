@@ -3,13 +3,13 @@
 ## Configuration Files
 | File | Purpose |
 |------|---------|
-| `src/main/resources/application.properties` | Main config (PostgreSQL, Redis, Kafka, Server) |
+| `src/main/resources/application.properties` | Main config (PostgreSQL, Redis, Kafka, Server port 8083) |
 | `pom.xml` | Dependencies (PostgreSQL driver) |
 
 ## Security
 | File | Purpose |
 |------|---------|
-| `src/main/java/com/example/fooddelivery/config/SecurityConfig.java` | BCryptPasswordEncoder bean, Security filter chain |
+| `src/main/java/com/example/fooddelivery/config/SecurityConfig.java` | BCryptPasswordEncoder bean, Security filter chain, CORS config for React |
 
 ## Redis & Caching
 | File | Purpose |
@@ -19,8 +19,11 @@
 ## Controllers
 | File | Purpose |
 |------|---------|
-| `src/main/java/com/example/fooddelivery/controller/WebController.java` | Thymeleaf web endpoints (@RequestMapping("/web")) |
-| `src/main/java/com/example/fooddelivery/controller/OrderController.java` | REST API for orders (@RequestMapping("/orders")) |
+| `src/main/java/com/example/fooddelivery/controller/RestaurantController.java` | REST API for restaurants |
+| `src/main/java/com/example/fooddelivery/controller/CartController.java` | REST API for cart |
+| `src/main/java/com/example/fooddelivery/controller/OrderController.java` | REST API for orders |
+| `src/main/java/com/example/fooddelivery/controller/PaymentController.java` | REST API for payments |
+| `src/main/java/com/example/fooddelivery/controller/DeliveryController.java` | REST API for deliveries |
 
 ## Models (Entities) - All implement Serializable
 | File | Key Annotations |
@@ -79,16 +82,30 @@ implements Serializable
 
 ## Common Commands
 ```bash
-# Run application
+# Run Spring Boot application (port 8083)
 $env:JAVA_HOME = "C:\Program Files\Java\jdk-17.0.1"
-cd "M:\java projects\Redis_Kafka"
+cd "M:\java projects\Github\Food-Delivery"
 mvn spring-boot:run
 
 # Check if port is in use
-netstat -ano | findstr :8081
+netstat -ano | findstr :8083
 
 # Kill process on port
 taskkill /F /PID <PID>
+
+# Run React frontend
+cd food-delivery-ui
+npm install
+npm run dev
+
+# Build React for production
+npm run build
+
+# Start infrastructure
+docker-compose up -d
+
+# Stop all
+docker-compose down
 ```
 
 ## Verification Checklist
@@ -98,5 +115,102 @@ taskkill /F /PID <PID>
 - [ ] Kafka running on localhost:9092
 - [ ] Java 17 set as JAVA_HOME
 - [ ] App starts without serialization errors
-- [ ] UI accessible at http://localhost:8081/api/web/
+- [ ] React UI accessible at http://localhost:3000/
+- [ ] Spring Boot API accessible at http://localhost:8083/api
 - [ ] Data persists across restarts (ddl-auto=update)
+
+---
+
+## React Frontend Files (JavaScript + Vite)
+
+### Configuration
+| File | Purpose |
+|------|---------|
+| `food-delivery-ui/package.json` | Dependencies and scripts |
+| `food-delivery-ui/vite.config.js` | Vite config with API proxy (port 8083) |
+| `food-delivery-ui/tailwind.config.js` | Tailwind CSS theme |
+| `food-delivery-ui/postcss.config.js` | PostCSS config |
+
+### Components
+| File | Purpose |
+|------|---------|
+| `food-delivery-ui/src/components/Navbar.jsx` | Navigation with cart, search, location |
+| `food-delivery-ui/src/components/CartSidebar.jsx` | Slide-out cart sidebar |
+| `food-delivery-ui/src/components/Footer.jsx` | Footer with links and social |
+| `food-delivery-ui/src/components/RestaurantCard.jsx` | Restaurant card (grid/list) |
+| `food-delivery-ui/src/components/ui/Button.jsx` | Button component with variants |
+| `food-delivery-ui/src/components/ui/Card.jsx` | Card component with variants |
+| `food-delivery-ui/src/components/ui/Input.jsx` | Input/Textarea with validation |
+| `food-delivery-ui/src/components/ui/Badge.jsx` | Badge component with variants |
+| `food-delivery-ui/src/components/ui/Modal.jsx` | Modal with animations |
+| `food-delivery-ui/src/components/ui/Skeleton.jsx` | Skeleton loaders |
+| `food-delivery-ui/src/components/ui/Portal.jsx` | Portal for modals |
+
+### Pages
+| File | Purpose |
+|------|---------|
+| `food-delivery-ui/src/pages/HomePage.jsx` | Home page with hero, categories, restaurants |
+| `food-delivery-ui/src/pages/RestaurantListPage.jsx` | Restaurant listing with filters |
+| `food-delivery-ui/src/pages/RestaurantDetailPage.jsx` | Restaurant menu with categories |
+| `food-delivery-ui/src/pages/CartPage.jsx` | Cart management page |
+| `food-delivery-ui/src/pages/CheckoutPage.jsx` | Checkout with address/payment |
+| `food-delivery-ui/src/pages/OrdersPage.jsx` | Orders list with tabs |
+| `food-delivery-ui/src/pages/OrderDetailPage.jsx` | Order detail with timeline |
+| `food-delivery-ui/src/pages/TrackingPage.jsx` | Live order tracking |
+| `food-delivery-ui/src/pages/NotFoundPage.jsx` | 404 page |
+
+### Store (Zustand)
+| File | Purpose |
+|------|---------|
+| `food-delivery-ui/src/store/index.js` | Cart, User, UI stores |
+
+### Services
+| File | Purpose |
+|------|---------|
+| `food-delivery-ui/src/services/api.js` | Axios API service with interceptors |
+
+### Types
+| File | Purpose |
+|------|---------|
+| `food-delivery-ui/src/types/index.js` | JSDoc type definitions |
+
+### Utils
+| File | Purpose |
+|------|---------|
+| `food-delivery-ui/src/utils/helpers.js` | Currency, date, status helpers |
+
+### App Entry
+| File | Purpose |
+|------|---------|
+| `food-delivery-ui/src/App.jsx` | Main app with routing |
+| `food-delivery-ui/src/main.jsx` | Entry point |
+| `food-delivery-ui/src/index.css` | Tailwind imports and global styles |
+
+---
+
+## React Frontend Key Features
+
+### Animations (Framer Motion)
+- Page transitions with AnimatePresence
+- Staggered list animations
+- Micro-interactions (hover, tap)
+- Cart sidebar slide-in
+- Loading skeletons
+
+### State Management (Zustand)
+- Cart persistence to localStorage
+- Cross-restaurant cart handling
+- User addresses management
+- UI state (loading, search, filters)
+
+### API Integration
+- Axios interceptors for auth headers
+- Automatic error handling
+- Response data extraction
+- Type-safe API calls (JSDoc)
+
+### Responsive Design
+- Mobile-first Tailwind CSS
+- Breakpoints: sm, md, lg, xl
+- Touch-friendly interactions
+- Grid/list view toggle
