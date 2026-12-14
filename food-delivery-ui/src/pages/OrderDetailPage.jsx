@@ -125,15 +125,19 @@ export function OrderDetailPage() {
     );
   }
 
-  const progress = Object.entries(statusOrder).map(([key, index]) => ({
-    status: key,
-    label: statusLabels[key],
-    icon: statusIcons[key],
-    description: statusDescriptions[key],
-    isActive: index <= statusOrder[order.status],
-    isCurrent: index === statusOrder[order.status],
-    isCompleted: index < statusOrder[order.status],
-  }));
+  const progress = Object.entries(statusOrder).map(([key, index]) => {
+    const isCancelled = order.status === 'CANCELLED';
+    const isActive = isCancelled ? key === 'CANCELLED' : index <= statusOrder[order.status];
+    return {
+      status: key,
+      label: statusLabels[key],
+      icon: statusIcons[key],
+      description: statusDescriptions[key],
+      isActive,
+      isCurrent: key === order.status,
+      isCompleted: !isCancelled && index < statusOrder[order.status],
+    };
+  });
 
   const isActive = !['DELIVERED', 'CANCELLED'].includes(order.status);
   const canCancel = ['PENDING', 'CONFIRMED'].includes(order.status);
@@ -217,8 +221,8 @@ export function OrderDetailPage() {
                 {order.items.map((item) => (
                   <div key={item.id} className="flex gap-4 p-4 bg-gray-50 rounded-xl">
                     <div className="w-16 h-16 rounded-xl bg-gray-100 flex-shrink-0 overflow-hidden">
-                      {item.menuItemImageUrl ? (
-                        <img src={item.menuItemImageUrl} alt={item.menuItemName} className="w-full h-full object-cover" />
+                      {item.imageUrl ? (
+                        <img src={item.imageUrl} alt={item.name} className="w-full h-full object-cover" />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center text-gray-400">
                           <Utensils className="w-6 h-6" />
@@ -226,8 +230,8 @@ export function OrderDetailPage() {
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <h4 className="font-semibold text-gray-900">{item.menuItemName}</h4>
-                      <p className="text-sm text-gray-500">{item.quantity} × {formatCurrency(item.price)}</p>
+                      <h4 className="font-semibold text-gray-900">{item.name}</h4>
+                      <p className="text-sm text-gray-500">{item.quantity} × {formatCurrency(item.unitPrice)}</p>
                     </div>
                     <span className="font-bold text-gray-900">{formatCurrency(item.totalPrice)}</span>
                   </div>
@@ -271,8 +275,8 @@ export function OrderDetailPage() {
                     <p className="font-medium text-gray-900">{order.delivery.deliveryPartnerName || 'Not assigned yet'}</p>
                   </div>
                   <div>
-                    <p className="text-sm text-gray-500">Contact</p>
-                    <p className="font-medium text-gray-900">{order.delivery.deliveryPartnerPhone || 'Not available'}</p>
+                    <p className="text-sm text-gray-500">Delivery status</p>
+                    <p className="font-medium text-gray-900">{order.delivery.status || 'Not available'}</p>
                   </div>
                   <div>
                     <p className="text-sm text-gray-500">Status</p>
@@ -280,7 +284,11 @@ export function OrderDetailPage() {
                   </div>
                   <div>
                     <p className="text-sm text-gray-500">Estimated Delivery</p>
-                    <p className="font-medium text-gray-900">{order.delivery.estimatedDeliveryTime ? formatDateTime(order.delivery.estimatedDeliveryTime) : 'Calculating...'}</p>
+                    <p className="font-medium text-gray-900">
+                      {order.delivery.estimatedDurationMinutes
+                        ? `${order.delivery.estimatedDurationMinutes} minutes`
+                        : 'Calculating...'}
+                    </p>
                   </div>
                 </div>
               </Card>
@@ -296,12 +304,12 @@ export function OrderDetailPage() {
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <p className="text-sm text-gray-500">Method</p>
-                    <p className="font-medium text-gray-900 capitalize">{order.payment.paymentMethod.replace('_', ' ').toLowerCase()}</p>
+                    <p className="font-medium text-gray-900 capitalize">{order.payment.paymentMethod.replace(/_/g, ' ').toLowerCase()}</p>
                   </div>
                   <div>
                     <p className="text-sm text-gray-500">Status</p>
-                    <Badge className={`bg-${order.payment.paymentStatus === 'COMPLETED' ? 'green' : order.payment.paymentStatus === 'FAILED' ? 'red' : 'yellow'}-100 text-${order.payment.paymentStatus === 'COMPLETED' ? 'green' : order.payment.paymentStatus === 'FAILED' ? 'red' : 'yellow'}-800`}>
-                      {order.payment.paymentStatus}
+                    <Badge variant={order.payment.status === 'COMPLETED' ? 'success' : order.payment.status === 'FAILED' ? 'danger' : 'warning'}>
+                      {order.payment.status}
                     </Badge>
                   </div>
                   <div>
@@ -309,7 +317,7 @@ export function OrderDetailPage() {
                     <p className="font-medium text-gray-900 font-mono text-sm">{order.payment.transactionId || 'N/A'}</p>
                   </div>
                   <div>
-                    <p className="text-sm text-gray-500">Amount Paid</p>
+                    <p className="text-sm text-gray-500">{order.payment.status === 'COMPLETED' ? 'Amount Paid' : 'Amount'}</p>
                     <p className="font-bold text-gray-900">{formatCurrency(order.payment.amount)}</p>
                   </div>
                 </div>
@@ -348,7 +356,7 @@ export function OrderDetailPage() {
               </div>
 
               <div className="border-t border-gray-100 pt-3 flex justify-between text-lg">
-                <span className="font-semibold text-gray-900">Total Paid</span>
+                <span className="font-semibold text-gray-900">{order.payment?.status === 'COMPLETED' ? 'Total Paid' : 'Order Total'}</span>
                 <span className="font-display font-bold text-primary-500">{formatCurrency(order.totalAmount)}</span>
               </div>
 

@@ -5,14 +5,33 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    color-scheme: light;
   }
 
   body {
     @apply font-sans text-gray-900 antialiased;
+    background: #fffdfa;
+    min-width: 320px;
+  }
+
+  #root {
+    min-height: 100vh;
   }
 
   * {
     @apply border-gray-200;
+  }
+
+  ::selection {
+    @apply bg-orange-200 text-slate-950;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    -webkit-tap-highlight-color: transparent;
   }
 }
 

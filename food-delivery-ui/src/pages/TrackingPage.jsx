@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Truck, MapPin, Clock, User, Phone, CheckCircle, Package, Utensils, Navigation, Loader2, Heart, Star, MessageSquare } from 'lucide-react';
+import { ArrowLeft, Truck, MapPin, Clock, User, Phone, CheckCircle, Package, Utensils, Navigation, Loader2, Heart, Star, MessageSquare, X } from 'lucide-react';
 import { api } from '../services/api';
 // import { Order, OrderStatus, Delivery } from '../types';
 import { Card, Badge, Button, Skeleton } from '../components/ui';
@@ -35,7 +35,7 @@ const statusIcons = {
   READY_FOR_PICKUP: <Package className="w-5 h-5" />,
   OUT_FOR_DELIVERY: <Truck className="w-5 h-5" />,
   DELIVERED: <CheckCircle className="w-5 h-5 fill-current text-green-500" />,
-  CANCELLED: <Package className="w-5 h-5" />,
+  CANCELLED: <X className="w-5 h-5" />,
 };
 
 const statusDescriptions = {
@@ -117,15 +117,19 @@ export function TrackingPage() {
     );
   }
 
-  const progress = Object.entries(statusOrder).map(([key, index]) => ({
-    status: key,
-    label: statusLabels[key],
-    icon: statusIcons[key],
-    description: statusDescriptions[key],
-    isActive: index <= statusOrder[order.status],
-    isCurrent: index === statusOrder[order.status],
-    isCompleted: index < statusOrder[order.status],
-  }));
+  const progress = Object.entries(statusOrder).map(([key, index]) => {
+    const isCancelled = order.status === 'CANCELLED';
+    const isActive = isCancelled ? key === 'CANCELLED' : index <= statusOrder[order.status];
+    return {
+      status: key,
+      label: statusLabels[key],
+      icon: statusIcons[key],
+      description: statusDescriptions[key],
+      isActive,
+      isCurrent: key === order.status,
+      isCompleted: !isCancelled && index < statusOrder[order.status],
+    };
+  });
 
   const isDelivered = order.status === 'DELIVERED';
   const isOutForDelivery = order.status === 'OUT_FOR_DELIVERY';
@@ -268,9 +272,9 @@ export function TrackingPage() {
                     </Button>
                   </div>
                 </div>
-                {order.delivery.deliveryPartnerPhone && (
+                {order.delivery.estimatedDurationMinutes && (
                   <div className="mt-4 p-4 bg-gray-50 rounded-xl">
-                    <p className="text-sm text-gray-500">Contact: <span className="font-medium text-gray-900">{order.delivery.deliveryPartnerPhone}</span></p>
+                    <p className="text-sm text-gray-500">Estimated delivery: <span className="font-medium text-gray-900">{order.delivery.estimatedDurationMinutes} minutes</span></p>
                   </div>
                 )}
               </Card>
@@ -283,8 +287,8 @@ export function TrackingPage() {
                 {order.items.map((item) => (
                   <div key={item.id} className="flex gap-3 p-3 bg-gray-50 rounded-xl">
                     <div className="w-12 h-12 rounded-xl bg-gray-100 flex-shrink-0 overflow-hidden">
-                      {item.menuItemImageUrl ? (
-                        <img src={item.menuItemImageUrl} alt={item.menuItemName} className="w-full h-full object-cover" />
+                      {item.imageUrl ? (
+                        <img src={item.imageUrl} alt={item.name} className="w-full h-full object-cover" />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center text-gray-400">
                           <Utensils className="w-5 h-5" />
@@ -292,8 +296,8 @@ export function TrackingPage() {
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <h4 className="font-medium text-gray-900">{item.menuItemName}</h4>
-                      <p className="text-sm text-gray-500">{item.quantity} × {formatCurrency(item.price)}</p>
+                      <h4 className="font-medium text-gray-900">{item.name}</h4>
+                      <p className="text-sm text-gray-500">{item.quantity} × {formatCurrency(item.unitPrice)}</p>
                     </div>
                     <span className="font-semibold text-gray-900">{formatCurrency(item.totalPrice)}</span>
                   </div>

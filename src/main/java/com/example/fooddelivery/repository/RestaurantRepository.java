@@ -13,10 +13,10 @@ import java.util.Optional;
 @Repository
 public interface RestaurantRepository extends JpaRepository<Restaurant, Long> {
 
-    @Cacheable(value = "restaurants", key = "#id")
+    @Cacheable(value = "restaurantEntities", key = "#id")
     Optional<Restaurant> findById(Long id);
 
-    @Cacheable(value = "restaurants", key = "'all_active'")
+    @Cacheable(value = "restaurantEntities", key = "'all_active'")
     List<Restaurant> findByIsActiveTrueAndIsOpenTrue();
 
     List<Restaurant> findByIsActiveTrue();

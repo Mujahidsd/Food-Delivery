@@ -4,7 +4,7 @@ A beautiful, modern React frontend for the Food Delivery Spring Boot application
 
 ## 🚀 Tech Stack
 
-- **React 18** with TypeScript
+- **React 18** with JavaScript
 - **Vite** for fast development and building
 - **Tailwind CSS** for styling
 - **Framer Motion** for animations
@@ -24,30 +24,30 @@ food-delivery-ui/
 ├── src/
 │   ├── components/
 │   │   ├── ui/           # Reusable UI components
-│   │   ├── Navbar.tsx
-│   │   ├── CartSidebar.tsx
-│   │   ├── Footer.tsx
-│   │   └── RestaurantCard.tsx
+│   │   ├── Navbar.jsx
+│   │   ├── CartSidebar.jsx
+│   │   ├── Footer.jsx
+│   │   └── RestaurantCard.jsx
 │   ├── pages/
-│   │   ├── HomePage.tsx
-│   │   ├── RestaurantListPage.tsx
-│   │   ├── RestaurantDetailPage.tsx
-│   │   ├── CartPage.tsx
-│   │   ├── CheckoutPage.tsx
-│   │   ├── OrdersPage.tsx
-│   │   ├── OrderDetailPage.tsx
-│   │   ├── TrackingPage.tsx
-│   │   └── NotFoundPage.tsx
+│   │   ├── HomePage.jsx
+│   │   ├── RestaurantListPage.jsx
+│   │   ├── RestaurantDetailPage.jsx
+│   │   ├── CartPage.jsx
+│   │   ├── CheckoutPage.jsx
+│   │   ├── OrdersPage.jsx
+│   │   ├── OrderDetailPage.jsx
+│   │   ├── TrackingPage.jsx
+│   │   └── NotFoundPage.jsx
 │   ├── store/
-│   │   └── index.ts      # Zustand stores
+│   │   └── index.js      # Zustand stores
 │   ├── services/
-│   │   └── api.ts        # API service layer
+│   │   └── api.js        # API service layer
 │   ├── types/
-│   │   └── index.ts      # TypeScript types
+│   │   └── index.js      # JSDoc type definitions
 │   ├── utils/
 │   │   └── helpers.ts    # Utility functions
-│   ├── App.tsx
-│   ├── main.tsx
+│   ├── App.jsx
+│   ├── main.jsx
 │   └── index.css
 ├── package.json
 ├── tsconfig.json
@@ -85,7 +85,7 @@ food-delivery-ui/
 - Cart sidebar slide-in
 
 ### State Management
-- **Cart Store** - Persisted to localStorage
+- **Cart Store** - Synced with the backend cart API
 - **User Store** - Addresses, user info
 - **UI Store** - Loading, search, filters
 
@@ -93,7 +93,7 @@ food-delivery-ui/
 
 ### Prerequisites
 - Node.js 18+
-- Backend running on `http://localhost:8081`
+- Backend running on `http://localhost:8083`
 
 ### Install Dependencies
 ```bash
@@ -105,7 +105,7 @@ npm install
 ```bash
 npm run dev
 ```
-Runs on `http://localhost:3000` with proxy to backend at `http://localhost:8081`
+Runs on `http://localhost:3000` with proxy to backend at `http://localhost:8083`
 
 ### Build for Production
 ```bash
@@ -126,7 +126,7 @@ server: {
   port: 3000,
   proxy: {
     '/api': {
-      target: 'http://localhost:8081',
+      target: 'http://localhost:8083',
       changeOrigin: true,
     },
   },
@@ -214,5 +214,14 @@ CMD ["nginx", "-g", "daemon off;"]
 5. Submit PR
 
 ## 📄 License
-
 MIT License - Feel free to use for learning and development.
+
+## ✅ Latest Integration Progress (2026-12-14)
+
+- Frontend configured at `http://localhost:3000`; Vite proxies `/api` to the Spring Boot backend at `http://localhost:8083`.
+- Live data checks covered restaurant discovery/search, restaurant menus, cart operations, order lookup, tracking, and cancellation.
+- `npm.cmd run lint` and `npm.cmd run build` passed. Backend `mvn -q test` passed with JDK 17.
+- The test cart is empty. The approved COD test order `ORD-302FE413` remains cancelled; no payment was captured. Its backend delivery/payment records still report `ASSIGNED`/`PROCESSING`.
+- Some external Unsplash images may be blocked by the browser.
+
+For the full change and test record, see the repository [CHANGES_SUMMARY.md](../CHANGES_SUMMARY.md).

@@ -3,10 +3,12 @@ import { Star, Clock, Truck, MapPin, CheckCircle } from 'lucide-react';
 import { motion } from 'framer-motion';
 // import { Restaurant } from '../types';
 import { Card, Badge, Skeleton } from './ui';
-import { formatCurrency } from '../utils/helpers';
 
 export function RestaurantCard({ restaurant, variant = 'grid' }) {
-  const isVeg = restaurant.isActive && restaurant.menuItems?.some(item => item.isVegetarian);
+  const isVeg = restaurant.menuItems?.some(item => item.isVegetarian);
+  const rating = Number(restaurant.averageRating || 0).toFixed(1);
+  const reviews = Number(restaurant.totalReviews || 0);
+  const isOpen = restaurant.isOpenNow ?? restaurant.isOpen ?? restaurant.isActive;
 
   if (variant === 'list') {
     return (
@@ -19,7 +21,7 @@ export function RestaurantCard({ restaurant, variant = 'grid' }) {
               className="w-full h-full object-cover"
             />
             <div className="absolute top-3 left-3 right-3 flex flex-wrap gap-2">
-              {restaurant.isActive && (
+              {isOpen && (
                 <Badge variant="success" className="flex items-center gap-1">
                   <CheckCircle className="w-3 h-3" />
                   Open
@@ -28,12 +30,12 @@ export function RestaurantCard({ restaurant, variant = 'grid' }) {
               {isVeg && (
                 <Badge variant="success" className="flex items-center gap-1">
                   <span className="w-2 h-2 rounded-full bg-green-500" />
-                  Pure Veg
+                  Veg options
                 </Badge>
               )}
               <Badge variant="primary" className="flex items-center gap-1">
                 <Star className="w-3 h-3 fill-current" />
-                {restaurant.averageRating}
+                {rating}
               </Badge>
             </div>
           </div>
@@ -56,7 +58,7 @@ export function RestaurantCard({ restaurant, variant = 'grid' }) {
               <div className="flex items-center gap-4 text-sm">
                 <span className="flex items-center gap-1 text-gray-600">
                   <Star className="w-4 h-4 fill-current text-yellow-400" />
-                  {restaurant.averageRating} ({restaurant.totalReviews.toLocaleString()})
+                  {rating} ({reviews.toLocaleString()})
                 </span>
                 <span className="flex items-center gap-1 text-gray-600">
                   <Clock className="w-4 h-4" />
@@ -86,7 +88,7 @@ export function RestaurantCard({ restaurant, variant = 'grid' }) {
             whileHover={{ scale: 1.05 }}
           />
           <div className="absolute top-3 left-3 right-3 flex flex-wrap gap-2">
-            {restaurant.isActive && (
+            {isOpen && (
               <motion.span
                 whileHover={{ scale: 1.1 }}
                 className="badge badge-success flex items-center gap-1"
@@ -101,7 +103,7 @@ export function RestaurantCard({ restaurant, variant = 'grid' }) {
                 className="badge badge-success flex items-center gap-1"
               >
                 <span className="w-2 h-2 rounded-full bg-green-500" />
-                Pure Veg
+                Veg options
               </motion.span>
             )}
             <motion.span
@@ -109,7 +111,7 @@ export function RestaurantCard({ restaurant, variant = 'grid' }) {
               className="badge bg-white/90 backdrop-blur text-gray-800 flex items-center gap-1"
             >
               <Star className="w-3 h-3 fill-current text-yellow-400" />
-              {restaurant.averageRating}
+              {rating}
             </motion.span>
           </div>
           <div className="absolute bottom-3 left-3 right-3 flex justify-between">
@@ -139,13 +141,13 @@ export function RestaurantCard({ restaurant, variant = 'grid' }) {
           </p>
           <div className="flex items-center justify-between mt-4 pt-4 border-t border-gray-100">
             <span className="text-sm font-medium text-gray-900">
-              {restaurant.totalReviews.toLocaleString()}+ reviews
+              {reviews.toLocaleString()}+ reviews
             </span>
             <span className={`flex items-center gap-1 text-sm ${
-              restaurant.isActive ? 'text-green-600' : 'text-red-600'
+              isOpen ? 'text-green-600' : 'text-red-600'
             }`}>
-              <span className={`w-2 h-2 rounded-full ${restaurant.isActive ? 'bg-green-500' : 'bg-red-500'}`} />
-              {restaurant.isActive ? 'Open Now' : 'Closed'}
+              <span className={`w-2 h-2 rounded-full ${isOpen ? 'bg-green-500' : 'bg-red-500'}`} />
+              {isOpen ? 'Open Now' : 'Closed'}
             </span>
           </div>
         </div>

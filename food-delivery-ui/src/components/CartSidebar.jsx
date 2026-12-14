@@ -3,13 +3,22 @@ import { X, Plus, Minus, Trash2, ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useCartStore } from '../store';
 import { formatCurrency } from '../utils/helpers';
+import toast from 'react-hot-toast';
 
 export function CartSidebar({ isOpen, onClose }) {
-  const { cartItems, restaurant, getSubtotal, updateQuantity, removeItem } = useCartStore();
+  const { cart, cartItems, restaurant, getSubtotal, updateQuantity, removeItem } = useCartStore();
   const subtotal = getSubtotal();
-  const deliveryFee = subtotal >= 299 ? 0 : 29;
-  const tax = Math.round(subtotal * 0.05 * 100) / 100;
-  const total = subtotal + deliveryFee + tax;
+  const deliveryFee = Number(cart?.deliveryFee || 0);
+  const tax = Number(cart?.taxAmount || 0);
+  const total = Number(cart?.totalAmount ?? subtotal + deliveryFee + tax);
+
+  const runCartAction = async (action) => {
+    try {
+      await action();
+    } catch (error) {
+      toast.error(error.message || 'Could not update your cart.');
+    }
+  };
 
   if (cartItems.length === 0) return null;
 
@@ -94,7 +103,7 @@ export function CartSidebar({ isOpen, onClose }) {
                     <div className="flex items-center justify-between mt-2">
                       <div className="flex items-center gap-2 bg-gray-50 rounded-xl px-3 py-1.5">
                         <button
-                          onClick={() => updateQuantity(item.menuItemId, item.quantity - 1)}
+                          onClick={() => runCartAction(() => updateQuantity(item.menuItemId, item.quantity - 1))}
                           disabled={item.quantity <= 1}
                           className="w-7 h-7 rounded-lg flex items-center justify-center text-gray-600 hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                         >
@@ -102,14 +111,14 @@ export function CartSidebar({ isOpen, onClose }) {
                         </button>
                         <span className="font-semibold text-gray-900 w-8 text-center">{item.quantity}</span>
                         <button
-                          onClick={() => updateQuantity(item.menuItemId, item.quantity + 1)}
+                          onClick={() => runCartAction(() => updateQuantity(item.menuItemId, item.quantity + 1))}
                           className="w-7 h-7 rounded-lg flex items-center justify-center text-gray-600 hover:bg-gray-200 transition-colors"
                         >
                           <Plus className="w-4 h-4" />
                         </button>
                       </div>
                       <button
-                        onClick={() => removeItem(item.menuItemId)}
+                        onClick={() => runCartAction(() => removeItem(item.menuItemId))}
                         className="p-2 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors"
                         aria-label="Remove item"
                       >
@@ -143,15 +152,6 @@ export function CartSidebar({ isOpen, onClose }) {
                 <span className="text-gray-600">Tax (5%)</span>
                 <span className="font-medium text-gray-900">{formatCurrency(tax)}</span>
               </div>
-              {subtotal < 299 && (
-                <motion.p
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  className="text-sm text-primary-500 bg-primary-50 rounded-xl p-3"
-                >
-                  Add {formatCurrency(299 - subtotal)} more for FREE delivery!
-                </motion.p>
-              )}
               <div className="border-t border-gray-100 pt-3 flex justify-between text-lg">
                 <span className="font-semibold text-gray-900">Total</span>
                 <span className="font-display font-bold text-primary-500">{formatCurrency(total)}</span>

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft, Check, CreditCard, Smartphone, Wallet, Truck, MapPin, User, Phone, Mail, Clock, Shield, Star, Gift, AlertCircle } from 'lucide-react';
@@ -6,7 +6,7 @@ import { api } from '../services/api';
 // import { CartItem, DeliveryAddress, PaymentMethod, CreateOrderRequest } from '../types';
 import { Button, Card, Badge, Input, Textarea, Label, Modal } from '../components/ui';
 import { useCartStore, useUserStore } from '../store';
-import { formatCurrency, calculateDeliveryFee, calculateTax } from '../utils/helpers';
+import { formatCurrency } from '../utils/helpers';
 import toast from 'react-hot-toast';
 
 const paymentMethods = [
@@ -20,12 +20,12 @@ const paymentMethods = [
 
 export function CheckoutPage() {
   const navigate = useNavigate();
-  const { cartItems, restaurant, getSubtotal, clearCart } = useCartStore();
+  const { cart, cartItems, restaurant, getSubtotal, clearCart } = useCartStore();
   const { deliveryAddresses, userId, userName } = useUserStore();
   const subtotal = getSubtotal();
-  const deliveryFee = calculateDeliveryFee(subtotal);
-  const tax = calculateTax(subtotal);
-  const total = subtotal + deliveryFee + tax;
+  const deliveryFee = Number(cart?.deliveryFee || 0);
+  const tax = Number(cart?.taxAmount || 0);
+  const total = Number(cart?.totalAmount ?? subtotal + deliveryFee + tax);
 
   const [selectedAddressIndex, setSelectedAddressIndex] = useState(0);
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState('UPI');
@@ -34,6 +34,7 @@ export function CheckoutPage() {
   const [showAddressModal, setShowAddressModal] = useState(false);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [orderNumber, setOrderNumber] = useState('');
+  const orderPlacedRef = useRef(false);
 
   // Form state for new address
   const [newAddress, setNewAddress] = useState({
@@ -48,7 +49,7 @@ export function CheckoutPage() {
   });
 
   useEffect(() => {
-    if (cartItems.length === 0) {
+    if (cartItems.length === 0 && !orderPlacedRef.current) {
       navigate('/cart');
     }
   }, [cartItems.length, navigate]);
@@ -69,8 +70,9 @@ export function CheckoutPage() {
       };
 
       const order = await api.createOrder(request);
+      orderPlacedRef.current = true;
       setOrderNumber(order.orderNumber);
-      clearCart();
+      await clearCart({ sync: false });
       setShowSuccessModal(true);
       toast.success('Order placed successfully!');
     } catch (error) {

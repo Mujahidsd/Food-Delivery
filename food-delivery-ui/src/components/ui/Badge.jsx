@@ -3,12 +3,12 @@ import { forwardRef } from 'react';
 export const Badge = forwardRef(
   ({ variant = 'default', size = 'md', dot = false, className = '', children, ...props }, ref) => {
     const variantStyles = {
-      default: 'bg-gray-100 text-gray-800',
-      success: 'bg-green-100 text-green-800',
-      warning: 'bg-yellow-100 text-yellow-800',
-      danger: 'bg-red-100 text-red-800',
-      info: 'bg-blue-100 text-blue-800',
-      primary: 'bg-primary-100 text-primary-800',
+      default: 'border border-gray-200 bg-gray-50 text-gray-700',
+      success: 'border border-emerald-200 bg-emerald-50 text-emerald-700',
+      warning: 'border border-amber-200 bg-amber-50 text-amber-800',
+      danger: 'border border-red-200 bg-red-50 text-red-700',
+      info: 'border border-blue-200 bg-blue-50 text-blue-700',
+      primary: 'border border-primary-200 bg-primary-50 text-primary-800',
     };
 
     const sizeStyles = {
@@ -29,7 +29,7 @@ export const Badge = forwardRef(
     return (
       <span
         ref={ref}
-        className={`inline-flex items-center gap-1.5 rounded-full font-medium ${variantStyles[variant]} ${sizeStyles[size]} ${className}`}
+        className={`inline-flex items-center gap-1.5 rounded-md font-medium ${variantStyles[variant] || variantStyles.default} ${sizeStyles[size] || sizeStyles.md} ${className}`}
         {...props}
       >
         {dot && <span className={`w-1.5 h-1.5 rounded-full ${dotColors[variant]}`} aria-hidden="true" />}

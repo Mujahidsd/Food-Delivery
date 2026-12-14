@@ -166,20 +166,20 @@ curl http://localhost:8083/api/restaurants
 ```bash
 curl -X POST http://localhost:8083/api/cart/items \
   -H "Content-Type: application/json" \
-  -H "X-User-Id: 1" \
+  -H "X-User-Id: 2" \
   -d '{"menuItemId": 1, "quantity": 2}'
 ```
 
 ### 3. View Cart (from Redis cache)
 ```bash
-curl http://localhost:8083/api/cart -H "X-User-Id: 1"
+curl http://localhost:8083/api/cart -H "X-User-Id: 2"
 ```
 
 ### 4. Place Order (triggers Kafka events)
 ```bash
 curl -X POST http://localhost:8083/api/orders \
   -H "Content-Type: application/json" \
-  -H "X-User-Id: 1" \
+  -H "X-User-Id: 2" \
   -d '{
     "deliveryAddress": {
       "addressLine1": "123 Main St",
@@ -365,6 +365,14 @@ This project demonstrates:
    - Axios for API calls
    - Responsive, accessible design
 
+## ✅ Latest Integration Verification (2026-12-14)
+
+The React frontend is configured for port **3000** and proxies API requests to the Spring Boot backend on port **8083**. The backend has been tested with JDK 17.
+
+Live integration checks covered restaurant discovery and filtering, menus, cart mutations and totals, and order creation, lookup, tracking, and cancellation. The focused backend test suite passed (`mvn -q test`); frontend lint and production build passed (`npm.cmd run lint`, `npm.cmd run build`).
+
+The cart was cleared and its empty state verified. One explicitly approved COD test order, `ORD-302FE413`, remains persisted with status `CANCELLED`; no payment was captured. Its delivery record still reports `ASSIGNED` and its COD payment record reports `PROCESSING`, which are known backend inconsistencies. See [CHANGES_SUMMARY.md](./CHANGES_SUMMARY.md) for completed work and [UI_BACKEND_TEST_PLAN.md](./UI_BACKEND_TEST_PLAN.md) for the endpoint-by-endpoint test checklist.
+
 ---
 
 ## ⚛️ React Frontend Architecture
@@ -445,7 +453,7 @@ food-delivery-ui/
 - Cart sidebar slide-in
 
 #### State Management
-- **Cart Store** - Persisted to localStorage
+- **Cart Store** - Synchronized with the backend cart API
 - **User Store** - Addresses, user info
 - **UI Store** - Loading, search, filters
 

@@ -13,6 +13,7 @@ export function RestaurantDetailPage() {
   const { id } = useParams();
   const restaurantId = parseInt(id || '0', 10);
   const { addItem, cartItems, restaurant: cartRestaurant, setRestaurant, openCart } = useCartStore();
+  const { clearCart, updateQuantity } = useCartStore();
   const [restaurant, setRestaurantData] = useState(null);
   const [menuItems, setMenuItems] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -48,43 +49,41 @@ export function RestaurantDetailPage() {
     }
   }, [restaurantId]);
 
+  useEffect(() => {
+    setItemQuantities(Object.fromEntries(cartItems.map((item) => [item.menuItemId, item.quantity])));
+  }, [cartItems]);
+
   const filteredItems = selectedCategory === 'All'
     ? menuItems
     : menuItems.filter(item => item.category === selectedCategory);
 
   const getItemQuantity = (itemId) => itemQuantities[itemId] || 0;
 
-  const handleAddToCart = (item) => {
-    if (cartRestaurant && cartRestaurant.id !== restaurantId) {
-      if (window.confirm('Adding items from a different restaurant will clear your current cart. Continue?')) {
-        setRestaurant(restaurant);
-        setItemQuantities({ [item.id]: 1 });
-        addItem(item, 1);
-        openCart();
-        toast.success(`${item.name} added to cart`);
+  const handleAddToCart = async (item) => {
+    try {
+      if (cartRestaurant && cartRestaurant.id !== restaurantId) {
+        if (!window.confirm('Adding items from a different restaurant will clear your current cart. Continue?')) {
+          return;
+        }
+        await clearCart();
       }
-      return;
+
+      setRestaurant(restaurant);
+      await addItem(item, 1);
+      openCart();
+      toast.success(`${item.name} added to cart`);
+    } catch (requestError) {
+      toast.error(requestError.message || 'Could not add this item to your cart.');
     }
-    
-    const quantity = getItemQuantity(item.id) + 1;
-    setItemQuantities(prev => ({ ...prev, [item.id]: quantity }));
-    setRestaurant(restaurant);
-    addItem(item, quantity);
-    openCart();
-    toast.success(`${item.name} added to cart`);
   };
 
-  const handleQuantityChange = (item, change) => {
+  const handleQuantityChange = async (item, change) => {
     const currentQty = getItemQuantity(item.id);
     const newQty = Math.max(0, currentQty + change);
-    setItemQuantities(prev => ({ ...prev, [item.id]: newQty }));
-    
-    if (newQty > currentQty) {
-      addItem(item, newQty);
-    } else if (newQty < currentQty && newQty > 0) {
-      addItem(item, newQty);
-    } else if (newQty === 0) {
-      // Remove from cart would be handled by cart store
+    try {
+      await updateQuantity(item.id, newQty);
+    } catch (requestError) {
+      toast.error(requestError.message || 'Could not update your cart.');
     }
   };
 
@@ -125,7 +124,8 @@ export function RestaurantDetailPage() {
     );
   }
 
-  const isPureVeg = restaurant.menuItems?.every(item => item.isVegetarian) ?? false;
+  const isPureVeg = Boolean(restaurant.menuItems?.length)
+    && restaurant.menuItems.every((item) => item.isVegetarian);
 
   return (
     <div className="min-h-screen bg-gray-50">

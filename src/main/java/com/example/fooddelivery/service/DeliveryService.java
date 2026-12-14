@@ -33,8 +33,10 @@ public class DeliveryService {
                 .status(DeliveryStatus.ASSIGNED)
                 .pickupLatitude(order.getRestaurant().getLatitude() != null ? order.getRestaurant().getLatitude() : 12.9716)
                 .pickupLongitude(order.getRestaurant().getLongitude() != null ? order.getRestaurant().getLongitude() : 77.5946)
-                .dropoffLatitude(order.getDeliveryAddress() != null ? order.getDeliveryAddress().getLatitude() : 12.9716)
-                .dropoffLongitude(order.getDeliveryAddress() != null ? order.getDeliveryAddress().getLongitude() : 77.5946)
+                .dropoffLatitude(order.getDeliveryAddress() != null && order.getDeliveryAddress().getLatitude() != null
+                        ? order.getDeliveryAddress().getLatitude() : 12.9716)
+                .dropoffLongitude(order.getDeliveryAddress() != null && order.getDeliveryAddress().getLongitude() != null
+                        ? order.getDeliveryAddress().getLongitude() : 77.5946)
                 .otp(generateOtp())
                 .build();
 

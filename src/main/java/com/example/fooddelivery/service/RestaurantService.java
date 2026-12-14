@@ -2,6 +2,7 @@ package com.example.fooddelivery.service;
 
 import com.example.fooddelivery.dto.MenuItemDto;
 import com.example.fooddelivery.dto.RestaurantDto;
+import com.example.fooddelivery.exception.ResourceNotFoundException;
 import com.example.fooddelivery.model.MenuItem;
 import com.example.fooddelivery.model.Restaurant;
 import com.example.fooddelivery.repository.MenuItemRepository;
@@ -34,7 +35,7 @@ public class RestaurantService {
     @Cacheable(value = "restaurants", key = "#id")
     public RestaurantDto getRestaurantById(Long id) {
         Restaurant restaurant = restaurantRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Restaurant not found: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Restaurant", "id", id));
         return convertToDto(restaurant);
     }
 
@@ -76,19 +77,19 @@ public class RestaurantService {
 
     public MenuItemDto getMenuItemById(Long id) {
         MenuItem menuItem = menuItemRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Menu item not found: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Menu item", "id", id));
         return convertToDto(menuItem);
     }
 
     public BigDecimal getDeliveryFee(Long restaurantId) {
         Restaurant restaurant = restaurantRepository.findById(restaurantId)
-                .orElseThrow(() -> new IllegalArgumentException("Restaurant not found: " + restaurantId));
+                .orElseThrow(() -> new ResourceNotFoundException("Restaurant", "id", restaurantId));
         return restaurant.getDeliveryFee();
     }
 
     public BigDecimal getMinimumOrderAmount(Long restaurantId) {
         Restaurant restaurant = restaurantRepository.findById(restaurantId)
-                .orElseThrow(() -> new IllegalArgumentException("Restaurant not found: " + restaurantId));
+                .orElseThrow(() -> new ResourceNotFoundException("Restaurant", "id", restaurantId));
         return restaurant.getMinimumOrderAmount();
     }
 

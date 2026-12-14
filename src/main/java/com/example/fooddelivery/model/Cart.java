@@ -1,8 +1,11 @@
 package com.example.fooddelivery.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import lombok.*;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
@@ -12,6 +15,7 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class Cart {
 
     private String cartId;
@@ -84,6 +88,7 @@ public class Cart {
         this.subtotal = items.values().stream()
                 .map(CartItem::getTotalPrice)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
+        this.taxAmount = this.subtotal.multiply(BigDecimal.valueOf(0.05)).setScale(2, RoundingMode.HALF_UP);
         this.totalAmount = this.subtotal.add(this.deliveryFee).add(this.taxAmount).subtract(this.discountAmount);
         this.updatedAt = LocalDateTime.now();
     }
@@ -94,6 +99,7 @@ public class Cart {
                 .sum();
     }
 
+    @JsonIgnore
     public boolean isEmpty() {
         return items.isEmpty();
     }

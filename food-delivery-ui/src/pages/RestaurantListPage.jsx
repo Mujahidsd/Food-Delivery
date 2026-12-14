@@ -27,7 +27,7 @@ const cuisines = [
 
 const sortOptions = [
   { value: 'rating', label: 'Highest Rated' },
-  { value: 'deliveryTime', label: 'Fastest Delivery' },
+  { value: 'deliveryTime', label: 'Lowest Delivery Fee' },
   { value: 'costLow', label: 'Cost: Low to High' },
   { value: 'costHigh', label: 'Cost: High to Low' },
   { value: 'popularity', label: 'Most Popular' },
@@ -43,8 +43,15 @@ export function RestaurantListPage() {
   const [sortBy, setSortBy] = useState('rating');
   const [showFilters, setShowFilters] = useState(false);
   const [viewMode, setViewMode] = useState('grid');
+  const [minimumRating, setMinimumRating] = useState('');
+  const [openNowOnly, setOpenNowOnly] = useState(false);
 
   const city = searchParams.get('city') || 'Bangalore';
+
+  useEffect(() => {
+    const query = searchParams.get('q');
+    if (query !== null) setSearchQuery(query);
+  }, [searchParams, setSearchQuery]);
 
   useEffect(() => {
     const fetchRestaurants = async () => {
@@ -60,24 +67,32 @@ export function RestaurantListPage() {
           data = await api.getRestaurants(city);
         }
         
-        // Filter by cuisine if selected
+        data = Array.isArray(data) ? data : [];
+
         if (selectedCuisine !== 'All') {
-          data = data.filter(r => r.cuisineType.toLowerCase().includes(selectedCuisine.toLowerCase()));
+          data = data.filter((restaurant) => (restaurant.cuisineType || '')
+            .toLowerCase().includes(selectedCuisine.toLowerCase()));
+        }
+        if (minimumRating) {
+          data = data.filter((restaurant) => Number(restaurant.averageRating || 0) >= Number(minimumRating));
+        }
+        if (openNowOnly) {
+          data = data.filter((restaurant) => restaurant.isOpenNow ?? restaurant.isOpen ?? restaurant.isActive);
         }
         
         // Sort
         data = [...data].sort((a, b) => {
           switch (sortBy) {
             case 'rating':
-              return b.averageRating - a.averageRating;
+              return Number(b.averageRating || 0) - Number(a.averageRating || 0);
             case 'deliveryTime':
-              return (a.deliveryFee || 0) - (b.deliveryFee || 0); // Using deliveryFee as proxy
+              return Number(a.deliveryFee || 0) - Number(b.deliveryFee || 0);
             case 'costLow':
               return (a.minimumOrderAmount || 0) - (b.minimumOrderAmount || 0);
             case 'costHigh':
               return (b.minimumOrderAmount || 0) - (a.minimumOrderAmount || 0);
             case 'popularity':
-              return b.totalReviews - a.totalReviews;
+              return Number(b.totalReviews || 0) - Number(a.totalReviews || 0);
             default:
               return 0;
           }
@@ -85,7 +100,7 @@ export function RestaurantListPage() {
         
         setRestaurants(data);
       } catch (err) {
-        setError('Failed to load restaurants. Please try again.');
+        setError(err.message || 'Failed to load restaurants. Please try again.');
         console.error(err);
       } finally {
         setIsLoading(false);
@@ -93,7 +108,7 @@ export function RestaurantListPage() {
     };
 
     fetchRestaurants();
-  }, [city, searchQuery, selectedCategory, selectedCuisine, sortBy]);
+  }, [city, searchQuery, selectedCategory, selectedCuisine, sortBy, minimumRating, openNowOnly]);
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -107,10 +122,17 @@ export function RestaurantListPage() {
     setSortBy('rating');
     setSelectedCategory(null);
     setSearchQuery('');
+    setMinimumRating('');
+    setOpenNowOnly(false);
     setSearchParams({ city });
   };
 
-  const hasActiveFilters = selectedCuisine !== 'All' || sortBy !== 'rating' || selectedCategory || searchQuery;
+  const hasActiveFilters = selectedCuisine !== 'All'
+    || sortBy !== 'rating'
+    || selectedCategory
+    || searchQuery
+    || minimumRating
+    || openNowOnly;
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -123,7 +145,7 @@ export function RestaurantListPage() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search restaurants, cuisines, or dishes..."
+              placeholder="Search restaurant names..."
               className="input w-full pl-12 pr-16 py-3 text-base bg-gray-50 border-gray-200 focus:border-primary-500 focus:bg-white"
             />
             <Button type="submit" className="absolute right-2 top-1/2 -translate-y-1/2" size="md">
@@ -238,6 +260,8 @@ export function RestaurantListPage() {
                   <label className="flex items-center gap-3 cursor-pointer">
                     <input
                       type="checkbox"
+                      checked={openNowOnly}
+                      onChange={(event) => setOpenNowOnly(event.target.checked)}
                       className="w-4 h-4 rounded border-gray-300 text-primary-500 focus:ring-primary-500"
                     />
                     <span className="text-sm text-gray-700">Open Now</span>
@@ -249,7 +273,11 @@ export function RestaurantListPage() {
                   <label className="label">Minimum Rating</label>
                   <div className="flex items-center gap-2">
                     <Star className="w-5 h-5 text-yellow-400 fill-current" />
-                    <select className="input input-sm py-2 text-sm bg-gray-50 border-gray-200 flex-1">
+                    <select
+                      value={minimumRating}
+                      onChange={(event) => setMinimumRating(event.target.value)}
+                      className="input input-sm py-2 text-sm bg-gray-50 border-gray-200 flex-1"
+                    >
                       <option value="">Any</option>
                       <option value="4.5">4.5+</option>
                       <option value="4.0">4.0+</option>

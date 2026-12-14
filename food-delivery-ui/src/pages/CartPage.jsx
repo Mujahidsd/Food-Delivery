@@ -3,16 +3,23 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft, Trash2, Plus, Minus, Heart, Gift, Truck, Shield, Star } from 'lucide-react';
 import { Button, Card, Badge } from '../components/ui';
 import { useCartStore } from '../store';
-import { formatCurrency, calculateDeliveryFee, calculateTax } from '../utils/helpers';
+import { formatCurrency } from '../utils/helpers';
 import toast from 'react-hot-toast';
 
 export function CartPage() {
-  const { cartItems, restaurant, getSubtotal, clearCart, updateQuantity, removeItem, closeCart } = useCartStore();
+  const { cart, cartItems, restaurant, getSubtotal, clearCart, updateQuantity, removeItem, closeCart } = useCartStore();
   const subtotal = getSubtotal();
-  const deliveryFee = calculateDeliveryFee(subtotal);
-  const tax = calculateTax(subtotal);
-  const total = subtotal + deliveryFee + tax;
-  const freeDeliveryRemaining = Math.max(0, 299 - subtotal);
+  const deliveryFee = Number(cart?.deliveryFee || 0);
+  const tax = Number(cart?.taxAmount || 0);
+  const total = Number(cart?.totalAmount ?? subtotal + deliveryFee + tax);
+
+  const runCartAction = async (action) => {
+    try {
+      await action();
+    } catch (error) {
+      toast.error(error.message || 'Could not update your cart.');
+    }
+  };
 
   if (cartItems.length === 0) {
     return (
@@ -61,8 +68,10 @@ export function CartPage() {
             {cartItems.length > 0 && (
               <Button variant="ghost" size="sm" onClick={() => {
                 if (window.confirm('Are you sure you want to clear your cart?')) {
-                  clearCart();
-                  toast.success('Cart cleared');
+                  runCartAction(async () => {
+                    await clearCart();
+                    toast.success('Cart cleared');
+                  });
                 }
               }}>
                 <Trash2 className="w-4 h-4" />
@@ -135,7 +144,7 @@ export function CartPage() {
                           )}
                         </div>
                         <button
-                          onClick={() => removeItem(item.menuItemId)}
+                          onClick={() => runCartAction(() => removeItem(item.menuItemId))}
                           className="p-2 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors flex-shrink-0"
                           aria-label="Remove item"
                         >
@@ -146,7 +155,7 @@ export function CartPage() {
                       <div className="flex items-center justify-between mt-3">
                         <div className="flex items-center gap-2 bg-gray-50 rounded-xl px-3 py-1.5">
                           <button
-                            onClick={() => updateQuantity(item.menuItemId, item.quantity - 1)}
+                            onClick={() => runCartAction(() => updateQuantity(item.menuItemId, item.quantity - 1))}
                             disabled={item.quantity <= 1}
                             className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-600 hover:bg-gray-200 disabled:opacity-50 transition-colors"
                           >
@@ -154,7 +163,7 @@ export function CartPage() {
                           </button>
                           <span className="font-semibold text-gray-900 w-10 text-center">{item.quantity}</span>
                           <button
-                            onClick={() => updateQuantity(item.menuItemId, item.quantity + 1)}
+                            onClick={() => runCartAction(() => updateQuantity(item.menuItemId, item.quantity + 1))}
                             className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-600 hover:bg-gray-200 transition-colors"
                           >
                             <Plus className="w-4 h-4" />
@@ -199,12 +208,7 @@ export function CartPage() {
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-600 flex items-center gap-2">
                       Delivery Fee
-                      {deliveryFee > 0 && (
-                        <Badge variant="info" className="text-xs">+₹{deliveryFee}</Badge>
-                      )}
-                      {deliveryFee === 0 && (
-                        <Badge variant="success" className="text-xs">FREE</Badge>
-                      )}
+                      {deliveryFee === 0 && <Badge variant="success" className="text-xs">FREE</Badge>}
                     </span>
                     <span className="font-medium text-gray-900">{formatCurrency(deliveryFee)}</span>
                   </div>
@@ -213,26 +217,6 @@ export function CartPage() {
                     <span className="font-medium text-gray-900">{formatCurrency(tax)}</span>
                   </div>
                   
-                  {freeDeliveryRemaining > 0 && (
-                    <motion.div
-                      initial={{ opacity: 0, height: 0 }}
-                      animate={{ opacity: 1, height: 'auto' }}
-                      className="text-sm text-primary-500 bg-primary-50 rounded-xl p-3"
-                    >
-                      <div className="flex items-center gap-2 mb-2">
-                        <Gift className="w-4 h-4" />
-                        <span className="font-medium">Add {formatCurrency(freeDeliveryRemaining)} more for FREE delivery!</span>
-                      </div>
-                      <div className="w-full bg-primary-100 rounded-full h-2">
-                        <motion.div
-                          initial={{ width: 0 }}
-                          animate={{ width: `${((subtotal / 299) * 100)}%` }}
-                          className="bg-primary-500 h-2 rounded-full transition-all duration-500"
-                        />
-                      </div>
-                    </motion.div>
-                  )}
-
                   <div className="border-t border-gray-100 pt-3 flex justify-between text-lg">
                     <span className="font-semibold text-gray-900">Total</span>
                     <span className="font-display font-bold text-primary-500">{formatCurrency(total)}</span>

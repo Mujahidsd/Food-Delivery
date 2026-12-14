@@ -84,7 +84,7 @@ food-delivery-ui/
 - Cart sidebar slide-in
 
 ### State Management
-- **Cart Store** - Persisted to localStorage
+- **Cart Store** - Synchronized with the backend cart API
 - **User Store** - Addresses, user info
 - **UI Store** - Loading, search, filters
 
@@ -209,3 +209,13 @@ CMD ["nginx", "-g", "daemon off;"]
 
 ## 📄 License
 MIT License - Feel free to use for learning and development.
+
+## ✅ Latest Backend Integration Status (2026-12-14)
+
+The Vite development server is configured for port **3000** and proxies `/api` requests to Spring Boot on **8083**. The UI was exercised with live backend data for restaurant search and filters, menus, cart operations, checkout totals, order history/details, tracking, and cancellation.
+
+Cart add/update/remove/clear flows and order lookup flows were tested. Cart and order totals now use 5% tax; the tested ₹240 item plus ₹29 delivery fee totals ₹281. The cart was cleared and verified empty.
+
+The approved COD integration order `ORD-302FE413` (ID 2) remains in the database with status `CANCELLED`. It was not delivered and no payment was captured. Its backend delivery status (`ASSIGNED`) and payment status (`PROCESSING`) have not yet been reconciled. The order detail UI correctly labels the amount **Order Total** unless payment is completed.
+
+Verification passed: `npm.cmd run lint`, `npm.cmd run build`, and backend `mvn -q test` under JDK 17. External Unsplash image requests may be blocked by the browser; React Router future-flag messages are warnings. See the repository [CHANGES_SUMMARY.md](../CHANGES_SUMMARY.md) for the detailed work log.

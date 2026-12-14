@@ -56,6 +56,7 @@ public class Order {
     @Column(name = "tax_amount", precision = 10, scale = 2, nullable = false)
     private BigDecimal taxAmount = BigDecimal.ZERO;
 
+    @Builder.Default
     @Column(name = "discount_amount", precision = 10, scale = 2, nullable = false)
     private BigDecimal discountAmount = BigDecimal.ZERO;
 

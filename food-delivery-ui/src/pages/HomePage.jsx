@@ -1,393 +1,319 @@
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Search, MapPin, Truck, Clock, Shield, Star, Heart, Utensils, Coffee, Pizza, Salad, IceCream } from 'lucide-react';
+import {
+  ArrowRight,
+  Check,
+  Clock3,
+  MapPin,
+  Search,
+  ShieldCheck,
+  Sparkles,
+  Star,
+  Utensils,
+} from 'lucide-react';
 import { Button, Card, Skeleton } from '../components/ui';
+import { RestaurantCard, RestaurantCardSkeleton } from '../components/RestaurantCard';
+import { api } from '../services/api';
 import { useUIStore } from '../store';
-// import { Category } from '../types';
-
-const categories = [
-  { id: 'all', name: 'All', imageUrl: '', restaurantCount: 0 },
-  { id: 'north-indian', name: 'North Indian', imageUrl: '🍛', restaurantCount: 42 },
-  { id: 'south-indian', name: 'South Indian', imageUrl: '🍚', restaurantCount: 38 },
-  { id: 'chinese', name: 'Chinese', imageUrl: '🥢', restaurantCount: 25 },
-  { id: 'italian', name: 'Italian', imageUrl: '🍝', restaurantCount: 18 },
-  { id: 'fast-food', name: 'Fast Food', imageUrl: '🍔', restaurantCount: 35 },
-  { id: 'desserts', name: 'Desserts', imageUrl: '🍰', restaurantCount: 22 },
-  { id: 'healthy', name: 'Healthy', imageUrl: '🥗', restaurantCount: 15 },
-  { id: 'beverages', name: 'Beverages', imageUrl: '🧋', restaurantCount: 30 },
-];
-
-const popularRestaurants = [
-  {
-    id: 1,
-    name: 'Spice Garden',
-    cuisineType: 'North Indian, Mughlai',
-    averageRating: 4.5,
-    totalReviews: 1240,
-    deliveryTime: '25 min',
-    deliveryFee: 29,
-    imageUrl: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=400&h=300&fit=crop',
-    isOpenNow: true,
-    isPureVeg: false,
-  },
-  {
-    id: 2,
-    name: 'Dosa Plaza',
-    cuisineType: 'South Indian',
-    averageRating: 4.3,
-    totalReviews: 890,
-    deliveryTime: '30 min',
-    deliveryFee: 19,
-    imageUrl: 'https://images.unsplash.com/photo-1589302168068-964664d83934?w=400&h=300&fit=crop',
-    isOpenNow: true,
-    isPureVeg: true,
-  },
-  {
-    id: 3,
-    name: 'Pizza Hut',
-    cuisineType: 'Italian, Pizza',
-    averageRating: 4.2,
-    totalReviews: 2100,
-    deliveryTime: '35 min',
-    deliveryFee: 39,
-    imageUrl: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ca4b?w=400&h=300&fit=crop',
-    isOpenNow: true,
-    isPureVeg: false,
-  },
-  {
-    id: 4,
-    name: 'Burger King',
-    cuisineType: 'Burgers, Fast Food',
-    averageRating: 4.1,
-    totalReviews: 1560,
-    deliveryTime: '20 min',
-    deliveryFee: 25,
-    imageUrl: 'https://images.unsplash.com/photo-1571091718767-18b5b1457add?w=400&h=300&fit=crop',
-    isOpenNow: true,
-    isPureVeg: false,
-  },
-  {
-    id: 5,
-    name: 'Green Bowl',
-    cuisineType: 'Healthy, Salads',
-    averageRating: 4.6,
-    totalReviews: 670,
-    deliveryTime: '28 min',
-    deliveryFee: 29,
-    imageUrl: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=400&h=300&fit=crop',
-    isOpenNow: true,
-    isPureVeg: true,
-  },
-  {
-    id: 6,
-    name: 'Sweet Treats',
-    cuisineType: 'Desserts, Ice Cream',
-    averageRating: 4.4,
-    totalReviews: 980,
-    deliveryTime: '30 min',
-    deliveryFee: 15,
-    imageUrl: 'https://images.unsplash.com/photo-1551024506-0bccd828d307?w=400&h=300&fit=crop',
-    isOpenNow: true,
-    isPureVeg: true,
-  },
-];
-
-const features = [
-  { icon: Truck, title: 'Lightning Fast Delivery', desc: 'Average 30 min delivery to your doorstep' },
-  { icon: Clock, title: 'Real-time Tracking', desc: 'Track your order from kitchen to door' },
-  { icon: Shield, title: 'Secure Payments', desc: 'Multiple payment options with 100% security' },
-  { icon: Star, title: 'Top Rated Restaurants', desc: 'Curated selection of the best eateries' },
-];
 
 export function HomePage() {
-  const { searchQuery, setSearchQuery, selectedCategory, setSelectedCategory } = useUIStore();
+  const navigate = useNavigate();
+  const { searchQuery, setSearchQuery, setSelectedCategory } = useUIStore();
+  const [restaurants, setRestaurants] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState('');
 
-  const handleSearch = (e) => {
-    e.preventDefault();
-    if (searchQuery.trim()) {
-      // Navigate to restaurants with search
-    }
+  useEffect(() => {
+    let active = true;
+
+    api.getRestaurants('Bangalore')
+      .then((data) => {
+        if (active) setRestaurants(Array.isArray(data) ? data : []);
+      })
+      .catch((requestError) => {
+        if (active) setError(requestError.message || 'Could not load restaurants.');
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+
+    return () => { active = false; };
+  }, []);
+
+  const cuisines = useMemo(() => {
+    const seen = new Set();
+    return restaurants.flatMap((restaurant) => (restaurant.cuisineType || '')
+      .split(',')
+      .map((cuisine) => cuisine.trim())
+      .filter((cuisine) => {
+        const key = cuisine.toLowerCase();
+        if (!key || seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
+      .map((name) => ({ name, restaurant })));
+  }, [restaurants]);
+
+  const handleSearch = (event) => {
+    event.preventDefault();
+    setSelectedCategory(null);
+    navigate('/restaurants');
   };
 
+  const featuredRestaurant = restaurants[0];
+
   return (
-    <div className="min-h-screen">
-      {/* Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-primary-50 via-white to-white">
-        <div className="absolute inset-0 bg-[url('data:image/svg+xml,%3Csvg width=%2260%22 height=%2260%22 viewBox=%220 0 60 60%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cg fill=%22none%22 fill-rule=%22evenodd%22%3E%3Cg fill=%22%23e84545%22 fill-opacity=%220.03%22%3E%3Cpath d=%22M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2V6h4V4h-4zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z%22/%3E%3C/g%3E%3C/g%3E%3C/svg%3E')] opacity-50" />
-        
-        <div className="container-custom relative py-20 lg:py-32">
+    <div className="min-h-screen bg-[#fffdfa] text-slate-950">
+      <section className="relative isolate overflow-hidden border-b border-orange-100/70 bg-[radial-gradient(ellipse_at_75%_35%,#fff0dd_0%,#fff8f1_35%,#fffdfa_72%)]">
+        <div className="pointer-events-none absolute -right-36 -top-32 h-[34rem] w-[34rem] rounded-full border-[1px] border-orange-200/50" />
+        <div className="pointer-events-none absolute -right-20 -top-16 h-[27rem] w-[27rem] rounded-full border-[1px] border-orange-200/50" />
+        <div className="container-custom relative grid min-h-[620px] items-center gap-8 py-12 md:py-16 lg:grid-cols-[1.05fr_.95fr] lg:gap-4 lg:py-20">
           <motion.div
-            initial={{ opacity: 0, y: 30 }}
+            initial={{ opacity: 0, y: 22 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, ease: [0.25, 0.46, 0.45, 0.94] }}
-            className="max-w-3xl"
+            transition={{ duration: 0.55 }}
+            className="relative z-10 max-w-2xl"
           >
-            <motion.span
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: 0.2 }}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary-50 text-primary-700 text-sm font-medium mb-6"
-            >
-              <Truck className="w-4 h-4" />
-              Delivering happiness to your doorstep
-            </motion.span>
-            
-            <h1 className="heading-1 text-gray-900 mb-6">
-              Discover & Order from{' '}
-              <span className="text-gradient">Top Restaurants</span> Near You
+            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-orange-200 bg-white/80 px-3.5 py-2 text-sm font-medium text-orange-800 shadow-sm shadow-orange-900/5">
+              <Sparkles className="h-4 w-4 text-orange-600" />
+              Made for your next craving
+            </div>
+            <h1 className="font-display text-[clamp(3.2rem,7vw,5.6rem)] font-bold leading-[.98] tracking-[-.065em] text-slate-950">
+              Good food.
+              <span className="block bg-gradient-to-r from-orange-600 via-rose-500 to-orange-500 bg-clip-text text-transparent">
+                Good mood.
+              </span>
             </h1>
-            
-            <p className="text-body-lg text-gray-600 mb-8 max-w-xl">
-              From local favorites to popular chains, find your next meal in seconds. 
-              Fresh, fast, and delivered with care.
+            <p className="mt-6 max-w-xl text-lg leading-8 text-slate-600 sm:text-xl">
+              Find the places locals love. Your next great meal is just a few taps away.
             </p>
 
-            <form onSubmit={handleSearch} className="relative max-w-xl">
-              <div className="relative">
-                <Search className="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search for restaurants, cuisines, or dishes..."
-                  className="input w-full pl-12 pr-16 py-4 text-lg bg-white shadow-xl border-gray-200 focus:border-primary-500"
-                />
-                <Button type="submit" className="absolute right-2 top-1/2 -translate-y-1/2" size="lg">
-                  Search
-                </Button>
-              </div>
+            <form
+              onSubmit={handleSearch}
+              className="mt-8 flex max-w-xl items-center gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-[0_18px_50px_-24px_rgba(80,40,15,.3)] transition focus-within:border-orange-300 focus-within:ring-4 focus-within:ring-orange-100"
+            >
+              <Search className="ml-3 h-5 w-5 shrink-0 text-slate-400" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder="Search restaurant names..."
+                className="h-12 min-w-0 flex-1 border-0 bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:ring-0 sm:text-base"
+                aria-label="Search restaurant names"
+              />
+              <Button type="submit" className="!rounded-xl !bg-slate-950 !px-5 !py-3 !shadow-none hover:!bg-orange-700">
+                Find food
+              </Button>
             </form>
 
-            <div className="mt-8 flex flex-wrap items-center gap-6 text-sm text-gray-600">
-              <div className="flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-primary-500" />
-                <span className="font-medium text-gray-900">Bangalore</span>
-                <span className="text-gray-400">|</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Clock className="w-4 h-4" />
-                <span>Avg 30 min delivery</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Shield className="w-4 h-4" />
-                <span>Secure payment</span>
-              </div>
+            <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-slate-600">
+              <span className="inline-flex items-center gap-2 font-medium text-slate-800">
+                <MapPin className="h-4 w-4 text-orange-600" />
+                Bangalore
+              </span>
+              <span className="inline-flex items-center gap-2">
+                <Clock3 className="h-4 w-4 text-slate-400" />
+                Quick delivery
+              </span>
+              <span className="inline-flex items-center gap-2">
+                <ShieldCheck className="h-4 w-4 text-slate-400" />
+                Secure checkout
+              </span>
             </div>
           </motion.div>
-        </div>
 
-        {/* Floating food illustrations */}
-        <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-white to-transparent pointer-events-none" />
-      </section>
-
-      {/* Categories Section */}
-      <section className="section bg-white">
-        <div className="container-custom">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5 }}
-            className="text-center mb-12"
-          >
-            <h2 className="heading-2 text-gray-900 mb-3">Explore by Cuisine</h2>
-            <p className="text-body text-gray-600 max-w-2xl mx-auto">
-              Craving something specific? Browse our curated cuisine categories
-            </p>
-          </motion.div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-            {categories.map((category, index) => (
-              <motion.button
-                key={category.id}
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: index * 0.05 }}
-                whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.98 }}
-                onClick={() => setSelectedCategory(category.id === 'all' ? null : category.id)}
-                className={`relative group p-6 rounded-2xl border-2 transition-all duration-300 ${
-                  selectedCategory === category.id || (!selectedCategory && category.id === 'all')
-                    ? 'border-primary-500 bg-primary-50'
-                    : 'border-gray-100 hover:border-primary-200 hover:bg-gray-50'
-                }`}
-              >
-                <div className="text-4xl mb-3">{category.imageUrl}</div>
-                <h3 className="font-semibold text-gray-900">{category.name}</h3>
-                {category.restaurantCount > 0 && (
-                  <p className="text-sm text-gray-500 mt-1">{category.restaurantCount} restaurants</p>
-                )}
-                {selectedCategory === category.id || (!selectedCategory && category.id === 'all') && (
-                  <motion.div
-                    initial={{ scale: 0 }}
-                    animate={{ scale: 1 }}
-                    className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-3 h-3 bg-primary-500 rounded-full"
+          <div className="relative mx-auto w-full max-w-[610px] lg:ml-auto">
+            {isLoading ? (
+              <div className="grid h-[420px] grid-cols-2 gap-3 sm:h-[500px]">
+                <Skeleton variant="rectangular" className="h-full rounded-[2rem]" />
+                <div className="grid gap-3">
+                  <Skeleton variant="rectangular" className="h-full rounded-[2rem]" />
+                  <Skeleton variant="rectangular" className="h-full rounded-[2rem]" />
+                </div>
+              </div>
+            ) : featuredRestaurant ? (
+              <div className="relative grid h-[420px] grid-cols-[1.1fr_.9fr] gap-3 sm:h-[500px]">
+                <Link
+                  to={`/restaurants/${featuredRestaurant.id}`}
+                  className="group relative overflow-hidden rounded-[2rem] bg-orange-100 shadow-2xl shadow-orange-950/15"
+                >
+                  <img
+                    src={featuredRestaurant.imageUrl}
+                    alt={featuredRestaurant.name}
+                    className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
                   />
-                )}
-              </motion.button>
-            ))}
-          </div>
-
-          <div className="text-center mt-8">
-            <Link to="/restaurants" className="inline-flex items-center gap-2 text-primary-500 font-semibold hover:text-primary-600 transition-colors">
-              View All Cuisines
-              <Utensils className="w-5 h-5" />
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* Popular Restaurants Section */}
-      <section className="section bg-gray-50">
-        <div className="container-custom">
-          <div className="flex items-center justify-between mb-8">
-            <motion.div
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              className="flex-1"
-            >
-              <h2 className="heading-2 text-gray-900 mb-2">Popular Restaurants</h2>
-              <p className="text-body text-gray-600">Top rated places loved by customers in your area</p>
-            </motion.div>
-            <Link
-              to="/restaurants"
-              className="btn btn-outline hidden sm:inline-flex"
-            >
-              View All
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {popularRestaurants.map((restaurant, index) => (
-              <motion.article
-                key={restaurant.id}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: index * 0.1 }}
-                whileHover={{ y: -4 }}
-                className="group"
-              >
-                <Link to={`/restaurants/${restaurant.id}`} className="block">
-                  <Card variant="hover" padding="none" className="overflow-hidden">
-                    <div className="relative h-48 overflow-hidden">
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/5 to-transparent" />
+                  <div className="absolute bottom-0 p-5 text-white sm:p-7">
+                    <span className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1.5 text-xs font-medium backdrop-blur-md">
+                      <Star className="h-3.5 w-3.5 fill-amber-300 text-amber-300" />
+                      {Number(featuredRestaurant.averageRating || 0).toFixed(1)} local favorite
+                    </span>
+                    <h2 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">{featuredRestaurant.name}</h2>
+                    <p className="mt-1 text-sm text-white/80">{featuredRestaurant.cuisineType}</p>
+                  </div>
+                </Link>
+                <div className="grid min-h-0 gap-3">
+                  {restaurants.slice(1, 3).map((restaurant, index) => (
+                    <Link
+                      key={restaurant.id}
+                      to={`/restaurants/${restaurant.id}`}
+                      className="group relative min-h-0 overflow-hidden rounded-[2rem] bg-orange-100 shadow-xl shadow-orange-950/10"
+                    >
                       <img
                         src={restaurant.imageUrl}
                         alt={restaurant.name}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
                       />
-                      <div className="absolute top-3 left-3 flex gap-2">
-                        {restaurant.isPureVeg && (
-                          <span className="badge badge-success flex items-center gap-1">
-                            <span className="w-2 h-2 rounded-full bg-green-500" />
-                            Pure Veg
-                          </span>
-                        )}
-                        <span className="badge bg-white/90 backdrop-blur text-gray-800">
-                          {restaurant.averageRating} <Star className="w-3 h-3 inline fill-current" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-transparent" />
+                      <div className="absolute bottom-0 p-4 text-white sm:p-5">
+                        <span className="mb-1 inline-flex items-center gap-1 text-xs font-medium text-white/85">
+                          <Star className="h-3 w-3 fill-amber-300 text-amber-300" />
+                          {Number(restaurant.averageRating || 0).toFixed(1)}
                         </span>
+                        <h3 className="font-display text-lg font-bold leading-tight sm:text-xl">{restaurant.name}</h3>
+                        <p className="mt-1 line-clamp-1 text-xs text-white/75">{restaurant.cuisineType}</p>
                       </div>
-                      <div className="absolute bottom-3 left-3 right-3 flex justify-between">
-                        <span className="badge bg-white/90 backdrop-blur text-gray-800 flex items-center gap-1">
-                          <Clock className="w-3 h-3" />
-                          {restaurant.deliveryTime}
+                      {index === 0 && (
+                        <span className="absolute right-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-orange-800 backdrop-blur">
+                          Local pick
                         </span>
-                        <span className="badge bg-white/90 backdrop-blur text-gray-800">
-                          ₹{restaurant.deliveryFee} delivery
-                        </span>
-                      </div>
+                      )}
+                    </Link>
+                  ))}
+                  {restaurants.length === 1 && (
+                    <div className="flex items-center justify-center rounded-[2rem] border border-dashed border-orange-200 bg-white/70 p-6 text-center text-sm text-slate-500">
+                      More neighborhood favorites are on the way.
                     </div>
-                    <div className="p-5">
-                      <h3 className="font-display font-bold text-gray-900 group-hover:text-primary-500 transition-colors">
-                        {restaurant.name}
-                      </h3>
-                      <p className="text-sm text-gray-500 mt-1">{restaurant.cuisineType}</p>
-                      <div className="flex items-center justify-between mt-4 pt-4 border-t border-gray-100">
-                        <span className="text-sm font-medium text-gray-900">
-                          {restaurant.totalReviews.toLocaleString()}+ reviews
-                        </span>
-                        <span className={`flex items-center gap-1 text-sm ${
-                          restaurant.isOpenNow ? 'text-green-600' : 'text-red-600'
-                        }`}>
-                          <span className={`w-2 h-2 rounded-full ${restaurant.isOpenNow ? 'bg-green-500' : 'bg-red-500'}`} />
-                          {restaurant.isOpenNow ? 'Open Now' : 'Closed'}
-                        </span>
-                      </div>
-                    </div>
-                  </Card>
-                </Link>
-              </motion.article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Features Section */}
-      <section className="section bg-white">
-        <div className="container-custom">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="text-center mb-16"
-          >
-            <h2 className="heading-2 text-gray-900 mb-3">Why Choose Food Delivery?</h2>
-            <p className="text-body text-gray-600 max-w-2xl mx-auto">
-              We make food ordering simple, fast, and delightful
-            </p>
-          </motion.div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {features.map((feature, index) => (
-              <motion.div
-                key={index}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: index * 0.1 }}
-                className="text-center p-6 rounded-2xl bg-gray-50 hover:bg-gray-100 transition-colors"
-              >
-                <div className="w-16 h-16 rounded-2xl bg-primary-100 flex items-center justify-center mx-auto mb-4 text-primary-500">
-                  <feature.icon className="w-8 h-8" />
+                  )}
                 </div>
-                <h3 className="font-display font-semibold text-gray-900 mb-2">{feature.title}</h3>
-                <p className="text-body text-gray-600">{feature.desc}</p>
-              </motion.div>
-            ))}
+                <div className="absolute -bottom-5 left-1/2 flex -translate-x-1/2 items-center gap-3 rounded-2xl border border-white/80 bg-white/95 px-4 py-3 shadow-xl shadow-slate-900/10 backdrop-blur sm:left-auto sm:right-6 sm:translate-x-0">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+                    <Check className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold text-slate-900">Fresh from the kitchen</p>
+                    <p className="mt-0.5 text-[11px] text-slate-500">Order from trusted local spots</p>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="flex h-[420px] items-center justify-center rounded-[2rem] border border-orange-100 bg-white/70 p-8 text-center shadow-inner">
+                {error ? (
+                  <div>
+                    <p className="font-semibold text-slate-900">Restaurants aren’t available right now</p>
+                    <p className="mt-2 text-sm text-slate-600">{error}</p>
+                    <Button className="mt-5" onClick={() => window.location.reload()}>Try again</Button>
+                  </div>
+                ) : (
+                  <p className="text-slate-600">No restaurants are currently listed in Bangalore.</p>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </section>
 
-      {/* CTA Section */}
-      <section className="section bg-gray-900">
+      <section className="container-custom py-12 sm:py-16">
+        <div className="mb-7 flex items-end justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[.2em] text-orange-700">A little inspiration</p>
+            <h2 className="mt-2 font-display text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">What are you craving?</h2>
+            <p className="mt-2 text-sm text-slate-600">Explore cuisines available from restaurants in your city.</p>
+          </div>
+          <Link to="/restaurants" className="hidden items-center gap-2 text-sm font-semibold text-orange-700 transition hover:text-orange-900 sm:inline-flex">
+            Browse all <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+
+        {isLoading ? (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            {[1, 2, 3, 4, 5].map((item) => <Skeleton key={item} variant="rectangular" className="h-36 rounded-2xl" />)}
+          </div>
+        ) : cuisines.length ? (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            {cuisines.slice(0, 10).map(({ name, restaurant }, index) => (
+              <button
+                key={`${name}-${restaurant.id}`}
+                type="button"
+                onClick={() => {
+                  setSelectedCategory(name);
+                  navigate('/restaurants');
+                }}
+                className="group relative h-36 overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 text-left shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
+              >
+                <img
+                  src={restaurant.imageUrl}
+                  alt=""
+                  className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/10 to-transparent" />
+                <div className="absolute inset-x-0 bottom-0 p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-white">{name}</span>
+                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur">
+                      <Utensils className="h-3.5 w-3.5" />
+                    </span>
+                  </div>
+                </div>
+                <span className="sr-only">Explore {name} cuisine</span>
+                {index === 0 && <span className="absolute right-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-700">Popular</span>}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <Card className="p-8 text-center text-sm text-slate-600">
+            {error || 'Cuisine categories will appear when restaurants are available.'}
+          </Card>
+        )}
+      </section>
+
+      <section className="border-y border-slate-100 bg-white py-12 sm:py-16">
         <div className="container-custom">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="relative rounded-3xl bg-gradient-to-r from-primary-500 to-secondary-500 p-12 md:p-16 lg:p-24 text-center overflow-hidden"
-          >
-            <div className="absolute inset-0 bg-[url('data:image/svg+xml,%3Csvg width=%2260%22 height=%2260%22 viewBox=%220 0 60 60%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cg fill=%22none%22 fill-rule=%22evenodd%22%3E%3Cg fill=%22%23ffffff%22 fill-opacity=%220.03%22%3E%3Cpath d=%22M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2V6h4V4h-4zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z%22/%3E%3C/g%3E%3C/g%3E%3C/svg%3E')]" />
-            <div className="relative max-w-3xl mx-auto">
-              <h2 className="heading-2 text-white mb-4">Ready to Order?</h2>
-              <p className="text-white/80 text-lg mb-8 max-w-xl mx-auto">
-                Join thousands of happy customers. Discover your next favorite meal today!
-              </p>
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-                <Link
-                  to="/restaurants"
-                  className="btn bg-white text-primary-500 hover:bg-gray-100 px-8 py-4 text-lg"
-                >
-                  Explore Restaurants
-                </Link>
-                <Link
-                  to="/restaurants"
-                  className="btn btn-outline border-white text-white hover:bg-white/10 px-8 py-4 text-lg"
-                >
-                  How It Works
-                </Link>
-              </div>
+          <div className="mb-7 flex items-end justify-between gap-4">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[.2em] text-orange-700">Picked for you</p>
+              <h2 className="mt-2 font-display text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">Neighborhood favorites</h2>
+              <p className="mt-2 text-sm text-slate-600">Real restaurants, menus, and ratings from our Bangalore listings.</p>
             </div>
-          </motion.div>
+            <Link to="/restaurants" className="hidden items-center gap-2 text-sm font-semibold text-orange-700 transition hover:text-orange-900 sm:inline-flex">
+              See all <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+
+          {isLoading ? (
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {[1, 2, 3].map((item) => <RestaurantCardSkeleton key={item} />)}
+            </div>
+          ) : restaurants.length ? (
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {restaurants.slice(0, 6).map((restaurant) => (
+                <RestaurantCard key={restaurant.id} restaurant={restaurant} />
+              ))}
+            </div>
+          ) : (
+            <Card className="p-8 text-center text-sm text-slate-600">
+              {error || 'No restaurants are available yet.'}
+            </Card>
+          )}
+        </div>
+      </section>
+
+      <section className="container-custom py-12 sm:py-16">
+        <div className="grid gap-4 md:grid-cols-3">
+          {[
+            { icon: Clock3, title: 'Made for your schedule', text: 'Browse menus and choose a meal that fits your day.' },
+            { icon: ShieldCheck, title: 'A smoother checkout', text: 'Your order details stay clear from cart to confirmation.' },
+            { icon: Utensils, title: 'Local flavor, always', text: 'Discover restaurants and dishes available in your neighborhood.' },
+          ].map(({ icon: Icon, title, text }) => (
+            <div key={title} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-orange-50 text-orange-700">
+                <Icon className="h-5 w-5" />
+              </div>
+              <h3 className="font-semibold text-slate-950">{title}</h3>
+              <p className="mt-1.5 text-sm leading-6 text-slate-600">{text}</p>
+            </div>
+          ))}
         </div>
       </section>
     </div>

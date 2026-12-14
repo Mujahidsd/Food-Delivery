@@ -216,9 +216,8 @@ function OrderCard({ order, getStatusProgress }) {
   const isActive = !['DELIVERED', 'CANCELLED'].includes(order.status);
 
   return (
-    <Link to={`/orders/${order.id}`} className="block">
-      <Card variant="hover" className="overflow-hidden">
-        <div className="p-5">
+    <Card variant="hover" padding="none" className="overflow-hidden">
+      <Link to={`/orders/${order.id}`} className="block p-5">
           {/* Header */}
           <div className="flex items-start justify-between gap-4 mb-4">
             <div className="flex items-center gap-4">
@@ -284,7 +283,7 @@ function OrderCard({ order, getStatusProgress }) {
               {order.items.slice(0, 2).map((item) => (
                 <div key={item.id} className="flex items-center gap-3 text-sm">
                   <span className="text-gray-500">{item.quantity}x</span>
-                  <span className="font-medium text-gray-900 truncate flex-1">{item.menuItemName}</span>
+                  <span className="font-medium text-gray-900 truncate flex-1">{item.name}</span>
                   <span className="text-gray-600">{formatCurrency(item.totalPrice)}</span>
                 </div>
               ))}
@@ -295,33 +294,29 @@ function OrderCard({ order, getStatusProgress }) {
               )}
             </div>
 
-            {/* Action Buttons for active orders */}
-            {isActive && (
-              <div className="mt-4 flex gap-3">
-                <Link
-                  to={`/tracking/${order.orderNumber}`}
-                  className="flex-1 btn btn-primary text-center"
-                >
-                  <Truck className="w-4 h-4 mr-2" />
-                  Track Order
-                </Link>
-                <Button variant="outline" className="flex-1" onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}>
-                  Need Help?
-                </Button>
-              </div>
-            )}
-
-            {/* Delivered/Cancelled Actions */}
-            {order.status === 'DELIVERED' && (
-              <div className="mt-4 flex gap-3">
-                <Button variant="outline" className="flex-1">Rate Order</Button>
-                <Button variant="outline" className="flex-1">Reorder</Button>
-              </div>
-            )}
           </div>
+      </Link>
+
+      {isActive && (
+        <div className="px-5 pb-5 flex gap-3">
+          <Link
+            to={`/tracking/${order.orderNumber}`}
+            className="flex-1 btn btn-primary text-center"
+          >
+            <Truck className="w-4 h-4 mr-2" />
+            Track Order
+          </Link>
+          <Button variant="outline" className="flex-1">Need Help?</Button>
         </div>
-      </Card>
-    </Link>
+      )}
+
+      {order.status === 'DELIVERED' && (
+        <div className="px-5 pb-5 flex gap-3">
+          <Button variant="outline" className="flex-1">Rate Order</Button>
+          <Button variant="outline" className="flex-1">Reorder</Button>
+        </div>
+      )}
+    </Card>
   );
 }
 

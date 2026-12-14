@@ -4,6 +4,7 @@ const API_BASE_URL = '/api';
 
 class ApiService {
   constructor() {
+    this.userId = '2';
     this.client = axios.create({
       baseURL: API_BASE_URL,
       headers: {
@@ -13,7 +14,7 @@ class ApiService {
     });
 
     this.client.interceptors.request.use((config) => {
-      config.headers['X-User-Id'] = '1';
+      config.headers['X-User-Id'] = this.userId;
       return config;
     });
 
@@ -27,11 +28,17 @@ class ApiService {
   }
 
   setUserId(userId) {
-    this.userId = userId;
+    this.userId = String(userId);
   }
 
   extractData(response) {
-    return response.data.data;
+    const payload = response?.data;
+    if (payload?.success === false) {
+      throw new Error(payload.message || 'The request failed');
+    }
+    return payload && Object.prototype.hasOwnProperty.call(payload, 'data')
+      ? payload.data
+      : payload;
   }
 
   async getRestaurants(city) {
@@ -101,7 +108,8 @@ class ApiService {
   }
 
   async clearCart() {
-    await this.client.delete('/cart');
+    const response = await this.client.delete('/cart');
+    return this.extractData(response);
   }
 
   async createOrder(request) {

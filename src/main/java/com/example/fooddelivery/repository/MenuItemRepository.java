@@ -13,10 +13,10 @@ import java.util.Optional;
 @Repository
 public interface MenuItemRepository extends JpaRepository<MenuItem, Long> {
 
-    @Cacheable(value = "menuItems", key = "#id")
+    @Cacheable(value = "menuItemEntities", key = "#id")
     Optional<MenuItem> findById(Long id);
 
-    @Cacheable(value = "menuItems", key = "'restaurant_' + #restaurantId")
+    @Cacheable(value = "menuItemEntities", key = "'restaurant_' + #restaurantId")
     List<MenuItem> findByRestaurantIdAndIsAvailableTrueOrderBySortOrderAsc(@Param("restaurantId") Long restaurantId);
 
     List<MenuItem> findByRestaurantId(Long restaurantId);

@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Navbar } from './components/Navbar';
@@ -12,7 +13,9 @@ import { OrdersPage } from './pages/OrdersPage';
 import { OrderDetailPage } from './pages/OrderDetailPage';
 import { TrackingPage } from './pages/TrackingPage';
 import { NotFoundPage } from './pages/NotFoundPage';
-import { useCartStore } from './store';
+import { useCartStore, useUserStore } from './store';
+import { api } from './services/api';
+import toast from 'react-hot-toast';
 
 function PageTransition({ children }) {
   return (
@@ -32,6 +35,27 @@ function PageTransition({ children }) {
 
 function App() {
   const { isCartOpen, closeCart } = useCartStore();
+  const setCart = useCartStore((state) => state.setCart);
+  const userId = useUserStore((state) => state.userId);
+
+  useEffect(() => {
+    let active = true;
+    api.setUserId(userId);
+
+    const syncCart = async () => {
+      const cart = await api.getCart();
+      const restaurant = cart?.restaurantId
+        ? await api.getRestaurant(cart.restaurantId)
+        : null;
+      if (active) setCart(cart, restaurant);
+    };
+
+    syncCart().catch((error) => {
+      if (active) toast.error(`Could not sync your cart: ${error.message}`);
+    });
+
+    return () => { active = false; };
+  }, [setCart, userId]);
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">

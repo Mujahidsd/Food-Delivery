@@ -185,7 +185,7 @@ Created missing event classes referenced in Kafka configuration:
 server.port=8083
 server.servlet.context-path=/api
 ```
-- Changed from 8081 to 8083 to avoid conflict with Kafka UI (port 8081)
+- Changed to 8083 to use the configured Spring Boot API port
 
 ---
 
@@ -342,7 +342,7 @@ food-delivery-ui/
 - Cart sidebar slide-in
 
 #### State Management
-- **Cart Store** - Persisted to localStorage, cross-restaurant handling
+- **Cart Store** - Synchronized with the backend cart API, cross-restaurant handling
 - **User Store** - Addresses, user info
 - **UI Store** - Loading, search, filters
 
@@ -405,3 +405,42 @@ docker-compose down
 # Stop and remove volumes
 docker-compose down -v
 ```
+
+---
+
+## 15. Current UI/API Integration Progress (2026-12-14)
+
+### Runtime configuration
+- Backend: Spring Boot, JDK 17, configured for `http://localhost:8083/api`.
+- Frontend: React/Vite configured for `http://localhost:3000`; Vite proxies `/api` to port 8083.
+- The frontend uses the development user header `X-User-Id: 2`.
+- The UI uses Tailwind CSS and project-local reusable components. The shadcn/ui package itself is not configured as a dependency.
+
+### Live integration coverage
+The following flows were exercised against the running backend and displayed in the UI:
+- Restaurant list, city, search, cuisine filters, restaurant detail, menu, categories, and category-filtered menu items.
+- Cart read/add/update/remove/clear and cart/checkout totals.
+- Order create/list/detail, repeated order-ID reads, order-number lookup, tracking, and cancellation.
+- Cart and order tax totals use 5% tax rounded to two decimal places. The tested ₹240 cart item with ₹29 delivery fee totals ₹281.
+
+One approved COD integration test order was created and cancelled: `ORD-302FE413` (order ID 2). It is retained in the database as a cancelled test record; no payment was captured, and no additional order was created. The user cart was subsequently cleared through the cart API and verified empty.
+
+### Fixes made during integration
+- Added a builder default for the order discount to prevent order-creation null arithmetic.
+- Made missing delivery coordinates safe by using fallback coordinates.
+- Removed the problematic cache on order-ID reads that could deserialize DTOs as untyped maps.
+- Aligned cart tax calculation with order tax calculation.
+- Prevented checkout's empty-cart navigation from pre-empting the order success state.
+- Corrected nested order-card links and cancelled-order progress display.
+- On the order detail page, unpaid or non-completed payment totals are labeled **Order Total**, not **Total Paid**.
+
+### Verification
+- `mvn -q test` passed with JDK 17.
+- `npm.cmd run lint` passed.
+- `npm.cmd run build` passed after the latest order-detail label update.
+- The browser is currently at `/orders/2`, displaying the retained cancelled test order.
+
+### Known follow-up items
+- The cancelled order's backend delivery record still reports `ASSIGNED`, and its COD payment record reports `PROCESSING`. These are backend state inconsistencies; the test order was not delivered and no payment was captured.
+- Some externally hosted Unsplash images may be blocked by the browser (ORB). React Router also logs non-blocking future-version warnings.
+- The complete endpoint-by-endpoint coverage matrix and remaining UI-to-backend checklist are in [UI_BACKEND_TEST_PLAN.md](./UI_BACKEND_TEST_PLAN.md).

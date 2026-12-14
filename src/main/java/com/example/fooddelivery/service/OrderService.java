@@ -13,11 +13,11 @@ import com.example.fooddelivery.producer.OrderEventProducer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
-import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -78,7 +78,6 @@ public class OrderService {
         return orderDto;
     }
 
-    @Cacheable(value = "orders", key = "#id")
     public OrderDto getOrderById(Long id) {
         Order order = orderRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Order not found: " + id));
@@ -178,7 +177,7 @@ public class OrderService {
                 .deliveryAddress(mapToDeliveryAddress(request.getDeliveryAddress()))
                 .specialInstructions(request.getSpecialInstructions())
                 .deliveryFee(restaurant.getDeliveryFee())
-                .taxAmount(cart.getSubtotal().multiply(BigDecimal.valueOf(0.05))) // 5% tax
+                .taxAmount(cart.getSubtotal().multiply(BigDecimal.valueOf(0.05)).setScale(2, RoundingMode.HALF_UP))
                 .build();
 
         for (CartItem cartItem : cart.getItems().values()) {

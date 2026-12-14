@@ -118,7 +118,7 @@ export function Footer() {
               {contactInfo.map((item, index) => (
                 <li key={index} className="flex items-start gap-3">
                   <item.icon className="w-5 h-5 text-primary-400 mt-0.5 flex-shrink-0" />
-                  <span className="text-sm">{item.text}</span>
+                  <span className="min-w-0 break-words text-sm">{item.text}</span>
                 </li>
               ))}
             </ul>

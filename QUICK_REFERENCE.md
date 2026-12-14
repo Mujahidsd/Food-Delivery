@@ -198,7 +198,7 @@ docker-compose down
 - Loading skeletons
 
 ### State Management (Zustand)
-- Cart persistence to localStorage
+- Cart synchronization with the backend API
 - Cross-restaurant cart handling
 - User addresses management
 - UI state (loading, search, filters)
@@ -214,3 +214,15 @@ docker-compose down
 - Breakpoints: sm, md, lg, xl
 - Touch-friendly interactions
 - Grid/list view toggle
+
+---
+
+## Latest Verified Progress (2026-12-14)
+
+- Configured endpoints: frontend `http://localhost:3000`; Spring Boot API `http://localhost:8083/api` (JDK 17).
+- Backend tests passed with `mvn -q test`; frontend lint and build passed with `npm.cmd run lint` and `npm.cmd run build`.
+- Live checks covered restaurant/search/menu data, cart add/update/remove/clear, order creation and lookup, tracking, and cancellation.
+- User 2's cart is empty. The approved test order `ORD-302FE413` (ID 2) remains cancelled in the database; no payment was captured and no new order should be created just for verification.
+- Known state mismatch on that cancelled test order: delivery `ASSIGNED`, COD payment `PROCESSING`. Some external Unsplash image requests are blocked by the browser.
+
+See [CHANGES_SUMMARY.md](./CHANGES_SUMMARY.md) for the full integration and verification record.

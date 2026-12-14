@@ -93,19 +93,20 @@
  * @typedef {Object} OrderItem
  * @property {number} id
  * @property {number} menuItemId
- * @property {string} menuItemName
- * @property {string} [menuItemImageUrl]
+ * @property {string} name
+ * @property {string} [imageUrl]
  * @property {number} quantity
- * @property {number} price
+ * @property {number} unitPrice
  * @property {number} totalPrice
+ * @property {string} [specialInstructions]
  */
 
 /**
- * @typedef {'PENDING'|'CONFIRMED'|'PREPARING'|'READY_FOR_PICKUP'|'OUT_FOR_DELIVERY'|'DELIVERED'|'CANCELLED'} OrderStatus
+ * @typedef {'PENDING'|'CONFIRMED'|'PREPARING'|'READY_FOR_PICKUP'|'OUT_FOR_DELIVERY'|'DELIVERED'|'CANCELLED'|'REFUNDED'} OrderStatus
  */
 
 /**
- * @typedef {'PENDING'|'PROCESSING'|'COMPLETED'|'FAILED'|'REFUNDED'} PaymentStatus
+ * @typedef {'PENDING'|'PROCESSING'|'COMPLETED'|'FAILED'|'REFUNDED'|'PARTIALLY_REFUNDED'} PaymentStatus
  */
 
 /**
@@ -115,28 +116,34 @@
 /**
  * @typedef {Object} Delivery
  * @property {number} id
- * @property {number} orderId
  * @property {number} [deliveryPartnerId]
  * @property {string} [deliveryPartnerName]
- * @property {string} [deliveryPartnerPhone]
  * @property {string} status
- * @property {string} [assignedAt]
+ * @property {number} [pickupLatitude]
+ * @property {number} [pickupLongitude]
+ * @property {number} [dropoffLatitude]
+ * @property {number} [dropoffLongitude]
+ * @property {number} [distanceKm]
+ * @property {number} [estimatedDurationMinutes]
+ * @property {number} [actualDurationMinutes]
  * @property {string} [pickedUpAt]
  * @property {string} [deliveredAt]
- * @property {number} [currentLatitude]
- * @property {number} [currentLongitude]
- * @property {string} [estimatedDeliveryTime]
+ * @property {string} [trackingUrl]
+ * @property {string} [otp]
+ * @property {string} createdAt
  */
 
 /**
  * @typedef {Object} Payment
  * @property {number} id
- * @property {number} orderId
+ * @property {string} paymentId
  * @property {number} amount
+ * @property {string} currency
  * @property {PaymentMethod} paymentMethod
- * @property {PaymentStatus} paymentStatus
+ * @property {PaymentStatus} status
  * @property {string} [transactionId]
- * @property {string} [paidAt]
+ * @property {string} [processedAt]
+ * @property {string} createdAt
  */
 
 /**

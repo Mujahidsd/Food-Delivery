@@ -1,90 +1,109 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { api } from '../services/api';
 // import type { Cart, CartItem, MenuItem, Restaurant, DeliveryAddress } from '../types';
 
-export const useCartStore = create(
-  persist(
-    (set, get) => ({
+function mapServerCart(cart, currentItems = []) {
+  const existingItems = new Map(currentItems.map((item) => [item.menuItemId, item]));
+  return (cart?.items || []).map((item) => {
+    const previous = existingItems.get(item.menuItemId);
+    const menuItem = {
+      ...previous?.menuItem,
+      id: item.menuItemId,
+      restaurantId: cart.restaurantId,
+      name: item.name,
+      imageUrl: item.imageUrl,
+      price: item.unitPrice,
+      isVegetarian: item.isVegetarian,
+      preparationTimeMinutes: item.preparationTimeMinutes,
+    };
+
+    return {
+      id: item.menuItemId,
+      menuItemId: item.menuItemId,
+      menuItem,
+      quantity: item.quantity,
+      price: item.unitPrice,
+      totalPrice: item.totalPrice,
+      specialInstructions: item.specialInstructions,
+    };
+  });
+}
+
+export const useCartStore = create((set, get) => ({
       cart: null,
       cartItems: [],
       restaurant: null,
       isCartOpen: false,
 
-      setCart: (cart) => set({ cart, cartItems: cart?.items || [] }),
+      setCart: (cart, restaurant) => set((state) => ({
+        cart,
+        cartItems: mapServerCart(cart, state.cartItems),
+        restaurant: cart?.restaurantId
+          ? restaurant || (state.restaurant?.id === cart.restaurantId
+            ? state.restaurant
+            : { id: cart.restaurantId, name: '', cuisineType: '' })
+          : null,
+      })),
 
       setRestaurant: (restaurant) => set({ restaurant }),
 
-      addItem: (menuItem, quantity) => {
-        const { cartItems, restaurant } = get();
+      addItem: async (menuItem, quantity = 1) => {
+        const { restaurant } = get();
         if (restaurant && menuItem.restaurantId !== restaurant.id) {
-          return;
+          throw new Error('Please clear your cart before ordering from another restaurant.');
         }
-        const existingItem = cartItems.find((item) => item.menuItemId === menuItem.id);
-        if (existingItem) {
-          get().updateQuantity(menuItem.id, existingItem.quantity + quantity);
-        } else {
-          const newItem = {
-            id: Date.now(),
-            menuItemId: menuItem.id,
-            menuItem,
-            quantity,
-            price: menuItem.price,
-            totalPrice: menuItem.price * quantity,
-          };
-          set({
-            cartItems: [...cartItems, newItem],
-            restaurant: restaurant || { id: menuItem.restaurantId, name: '', cuisineType: '' },
-          });
-        }
-      },
-
-      updateQuantity: (menuItemId, quantity) => {
-        if (quantity <= 0) {
-          get().removeItem(menuItemId);
-          return;
-        }
-        set((state) => ({
-          cartItems: state.cartItems.map((item) =>
-            item.menuItemId === menuItemId
-              ? { ...item, quantity, totalPrice: item.price * quantity }
-              : item
-          ),
-        }));
-      },
-
-      removeItem: (menuItemId) => {
-        set((state) => {
-          const newItems = state.cartItems.filter((item) => item.menuItemId !== menuItemId);
-          return {
-            cartItems: newItems,
-            restaurant: newItems.length === 0 ? null : state.restaurant,
-          };
+        const cart = await api.addToCart({ menuItemId: menuItem.id, quantity });
+        const cartItems = mapServerCart(cart, get().cartItems);
+        const cartItem = cartItems.find((item) => item.menuItemId === menuItem.id);
+        if (cartItem) cartItem.menuItem = { ...cartItem.menuItem, ...menuItem };
+        set({
+          cart,
+          cartItems,
+          restaurant: restaurant || { id: menuItem.restaurantId, name: '', cuisineType: '' },
         });
       },
 
-      clearCart: () => set({ cartItems: [], restaurant: null, cart: null }),
+      updateQuantity: async (menuItemId, quantity) => {
+        const cart = quantity <= 0
+          ? await api.removeFromCart(menuItemId)
+          : await api.updateCartItem(menuItemId, { quantity });
+        set((state) => ({
+          cart,
+          cartItems: mapServerCart(cart, state.cartItems),
+          restaurant: cart?.items?.length ? state.restaurant : null,
+        }));
+      },
+
+      removeItem: async (menuItemId) => {
+        const cart = await api.removeFromCart(menuItemId);
+        set((state) => ({
+          cart,
+          cartItems: mapServerCart(cart, state.cartItems),
+          restaurant: cart?.items?.length ? state.restaurant : null,
+        }));
+      },
+
+      clearCart: async ({ sync = true } = {}) => {
+        if (sync) await api.clearCart();
+        set({ cartItems: [], restaurant: null, cart: null });
+      },
 
       toggleCart: () => set((state) => ({ isCartOpen: !state.isCartOpen })),
       openCart: () => set({ isCartOpen: true }),
       closeCart: () => set({ isCartOpen: false }),
 
       getTotalItems: () => get().cartItems.reduce((sum, item) => sum + item.quantity, 0),
-      getSubtotal: () => get().cartItems.reduce((sum, item) => sum + item.totalPrice, 0),
-    }),
-    {
-      name: 'food-delivery-cart',
-      partialize: (state) => ({
-        cartItems: state.cartItems,
-        restaurant: state.restaurant,
-      }),
-    }
-  )
-);
+      getSubtotal: () => Number(
+        get().cart?.subtotal
+        ?? get().cartItems.reduce((sum, item) => sum + Number(item.totalPrice || 0), 0)
+      ),
+    }));
 
 export const useUserStore = create(
   persist(
     (set) => ({
-      userId: 1,
+      userId: 2,
       userName: 'John Doe',
       deliveryAddresses: [
         {
@@ -98,12 +117,17 @@ export const useUserStore = create(
           contactPhone: '9876543210',
         },
       ],
-      setUser: (userId, userName) => set({ userId, userName }),
+      setUser: (userId, userName) => {
+        api.setUserId(userId);
+        set({ userId, userName });
+      },
       addAddress: (address) => set((state) => ({ deliveryAddresses: [...state.deliveryAddresses, address] })),
       removeAddress: (index) => set((state) => ({ deliveryAddresses: state.deliveryAddresses.filter((_, i) => i !== index) })),
     }),
     {
       name: 'food-delivery-user',
+      version: 2,
+      migrate: (state) => ({ ...state, userId: 2, userName: 'John Doe' }),
     }
   )
 );

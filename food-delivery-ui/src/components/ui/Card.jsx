@@ -3,9 +3,9 @@ import { forwardRef } from 'react';
 export const Card = forwardRef(
   ({ variant = 'default', padding = 'md', className = '', children, ...props }, ref) => {
     const variantStyles = {
-      default: 'bg-white rounded-2xl shadow-sm border border-gray-100',
-      hover: 'bg-white rounded-2xl shadow-sm border border-gray-100 transition-all duration-300 hover:shadow-lg hover:-translate-y-1',
-      'gradient-border': 'bg-white rounded-2xl relative overflow-hidden',
+    default: 'rounded-xl border border-gray-200 bg-white text-gray-950 shadow-sm',
+    hover: 'rounded-xl border border-gray-200 bg-white text-gray-950 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md',
+    'gradient-border': 'relative overflow-hidden rounded-xl border border-gray-200 bg-white text-gray-950 shadow-sm',
     };
 
     const paddingStyles = {
@@ -14,11 +14,14 @@ export const Card = forwardRef(
       md: 'p-6',
       lg: 'p-8',
     };
+    const paddingClass = Object.prototype.hasOwnProperty.call(paddingStyles, padding)
+      ? paddingStyles[padding]
+      : paddingStyles.md;
 
     return (
       <div
         ref={ref}
-        className={`${variantStyles[variant]} ${paddingStyles[padding]} ${className}`}
+        className={`${variantStyles[variant] || variantStyles.default} ${paddingClass} ${className}`}
         {...props}
       >
         {variant === 'gradient-border' && (
