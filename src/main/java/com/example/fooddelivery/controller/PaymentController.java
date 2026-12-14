@@ -26,16 +26,16 @@ public class PaymentController {
     }
 
     @PostMapping("/{paymentId}/refund")
-    public ResponseEntity<ApiResponse<Void>> refundPayment(@PathVariable Long paymentId) {
-        paymentService.refundPayment(paymentId);
-        return ResponseEntity.ok(ApiResponse.success("Payment refunded", null));
+    public ResponseEntity<ApiResponse<PaymentDto>> refundPayment(@PathVariable Long paymentId) {
+        PaymentDto payment = paymentService.refundPayment(paymentId);
+        return ResponseEntity.ok(ApiResponse.success("Payment refunded", payment));
     }
 
     @PostMapping("/{paymentId}/partial-refund")
-    public ResponseEntity<ApiResponse<Void>> partialRefund(
+    public ResponseEntity<ApiResponse<PaymentDto>> partialRefund(
             @PathVariable Long paymentId,
             @RequestParam java.math.BigDecimal amount) {
-        paymentService.partialRefund(paymentId, amount);
-        return ResponseEntity.ok(ApiResponse.success("Partial refund processed", null));
+        PaymentDto payment = paymentService.partialRefund(paymentId, amount);
+        return ResponseEntity.ok(ApiResponse.success("Partial refund processed", payment));
     }
 }

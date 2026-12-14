@@ -20,8 +20,8 @@ const paymentMethods = [
 
 export function CheckoutPage() {
   const navigate = useNavigate();
-  const { cart, cartItems, restaurant, getSubtotal, clearCart } = useCartStore();
-  const { deliveryAddresses, userId, userName } = useUserStore();
+  const { cart, cartItems, restaurant, getSubtotal, clearCart, isCartLoading } = useCartStore();
+  const { deliveryAddresses, userId, userName, addAddress } = useUserStore();
   const subtotal = getSubtotal();
   const deliveryFee = Number(cart?.deliveryFee || 0);
   const tax = Number(cart?.taxAmount || 0);
@@ -49,10 +49,10 @@ export function CheckoutPage() {
   });
 
   useEffect(() => {
-    if (cartItems.length === 0 && !orderPlacedRef.current) {
+    if (!isCartLoading && cartItems.length === 0 && !orderPlacedRef.current) {
       navigate('/cart');
     }
-  }, [cartItems.length, navigate]);
+  }, [cartItems.length, isCartLoading, navigate]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -88,8 +88,8 @@ export function CheckoutPage() {
       toast.error('Please fill in all required fields');
       return;
     }
-    // In a real app, this would call an API to save the address
-    // For now, we'll just add it to local state
+    addAddress(newAddress);
+    setSelectedAddressIndex(deliveryAddresses.length);
     toast.success('Address added successfully');
     setShowAddressModal(false);
     // Reset form
@@ -104,6 +104,14 @@ export function CheckoutPage() {
       contactPhone: '',
     });
   };
+
+  if (isCartLoading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <p role="status" className="text-gray-600">Loading your cart...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gray-50">

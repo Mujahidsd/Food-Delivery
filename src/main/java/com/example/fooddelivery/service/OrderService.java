@@ -116,6 +116,10 @@ public class OrderService {
     @Transactional
     @CacheEvict(value = "orders", key = "#orderId")
     public OrderDto updateOrderStatus(Long orderId, OrderStatus newStatus) {
+        if (newStatus == OrderStatus.CANCELLED) {
+            return cancelOrder(orderId, "Cancelled through order status update");
+        }
+
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new IllegalArgumentException("Order not found: " + orderId));
 
@@ -144,8 +148,13 @@ public class OrderService {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new IllegalArgumentException("Order not found: " + orderId));
 
-        if (order.getStatus() == OrderStatus.DELIVERED || order.getStatus() == OrderStatus.CANCELLED) {
+        if (order.getStatus() == OrderStatus.DELIVERED) {
             throw new IllegalStateException("Cannot cancel order in status: " + order.getStatus());
+        }
+
+        if (order.getStatus() == OrderStatus.CANCELLED) {
+            cancelRelatedRecords(order);
+            return convertToDto(orderRepository.save(order));
         }
 
         OrderStatus previousStatus = order.getStatus();
@@ -154,15 +163,23 @@ public class OrderService {
         order.setCancellationReason(reason);
         order = orderRepository.save(order);
 
-        if (order.getPayment() != null && order.getPayment().getStatus() == PaymentStatus.COMPLETED) {
-            paymentService.refundPayment(order.getPayment().getId());
-        }
+        cancelRelatedRecords(order);
+        order = orderRepository.save(order);
 
         OrderDto orderDto = convertToDto(order);
         orderEventProducer.sendOrderCancelledEvent(orderDto, reason);
 
         log.info("Cancelled order {} with reason: {}", order.getOrderNumber(), reason);
         return orderDto;
+    }
+
+    private void cancelRelatedRecords(Order order) {
+        if (order.getDelivery() != null) {
+            deliveryService.cancelDelivery(order.getDelivery().getId());
+        }
+        if (order.getPayment() != null) {
+            paymentService.cancelPayment(order.getPayment().getId());
+        }
     }
 
     private Order buildOrder(User user, Restaurant restaurant, Cart cart, CreateOrderRequest request) {
@@ -275,6 +292,7 @@ public class OrderService {
                 .paymentId(payment.getPaymentId())
                 .paymentMethod(payment.getPaymentMethod())
                 .amount(payment.getAmount())
+                .refundedAmount(payment.getRefundedAmount() == null ? BigDecimal.ZERO : payment.getRefundedAmount())
                 .currency(payment.getCurrency())
                 .status(payment.getStatus())
                 .transactionId(payment.getTransactionId())

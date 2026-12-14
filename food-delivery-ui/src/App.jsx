@@ -36,11 +36,13 @@ function PageTransition({ children }) {
 function App() {
   const { isCartOpen, closeCart } = useCartStore();
   const setCart = useCartStore((state) => state.setCart);
+  const setCartLoading = useCartStore((state) => state.setCartLoading);
   const userId = useUserStore((state) => state.userId);
 
   useEffect(() => {
     let active = true;
     api.setUserId(userId);
+    setCartLoading(true);
 
     const syncCart = async () => {
       const cart = await api.getCart();
@@ -51,11 +53,14 @@ function App() {
     };
 
     syncCart().catch((error) => {
-      if (active) toast.error(`Could not sync your cart: ${error.message}`);
+      if (active) {
+        setCartLoading(false);
+        toast.error(`Could not sync your cart: ${error.message}`);
+      }
     });
 
     return () => { active = false; };
-  }, [setCart, userId]);
+  }, [setCart, setCartLoading, userId]);
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">

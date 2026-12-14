@@ -3,8 +3,15 @@
 ## Configuration Files
 | File | Purpose |
 |------|---------|
-| `src/main/resources/application.properties` | Main config (PostgreSQL, Redis, Kafka, Server port 8083) |
-| `pom.xml` | Dependencies (PostgreSQL driver) |
+| `src/main/resources/application.properties` | PostgreSQL, Redis, Kafka, Flyway, and server port 8083 |
+| `pom.xml` | Spring Boot, PostgreSQL, Flyway, Redis, Kafka, and test dependencies |
+
+### Database migrations
+| File | Purpose |
+|------|---------|
+| `src/main/resources/db/migration/V1__allow_cancelled_delivery_status.sql` | Adds `CANCELLED` to the delivery status constraint |
+| `src/main/resources/db/migration/V2__allow_cancelled_payment_status.sql` | Adds cancellation/refund values to the payment status constraint |
+| `src/main/resources/db/migration/V3__allow_cancelled_order_payment_status.sql` | Adds cancellation/refund values to the order payment-status constraint |
 
 ## Security
 | File | Purpose |
@@ -101,6 +108,13 @@ npm run dev
 # Build React for production
 npm run build
 
+# Verify backend tests (JDK 17)
+mvn -q clean test
+
+# Verify frontend
+npm.cmd run lint
+npm.cmd run build
+
 # Start infrastructure
 docker-compose up -d
 
@@ -108,16 +122,14 @@ docker-compose up -d
 docker-compose down
 ```
 
-## Verification Checklist
-- [ ] PostgreSQL running on localhost:5432
-- [ ] Schema `food_delivery` exists
-- [ ] Redis running on localhost:6379
-- [ ] Kafka running on localhost:9092
-- [ ] Java 17 set as JAVA_HOME
-- [ ] App starts without serialization errors
-- [ ] React UI accessible at http://localhost:3000/
-- [ ] Spring Boot API accessible at http://localhost:8083/api
-- [ ] Data persists across restarts (ddl-auto=update)
+## Latest verification (2026-12-14)
+- [x] Backend tests pass with JDK 17: `mvn -q clean test`.
+- [x] Frontend lint and production build pass.
+- [x] UI on port 3000 and API on port 8083 respond.
+- [x] Restaurant, cart, and order read checks pass; cart is empty.
+- [x] Existing order 2, its COD payment, and its delivery are all `CANCELLED`.
+- [x] Flyway migrations V1-V3 applied; no new order or payment was created during final reconciliation.
+- [ ] Full live test of every endpoint remains pending; use [UI_BACKEND_TEST_PLAN.md](./UI_BACKEND_TEST_PLAN.md).
 
 ---
 
@@ -220,9 +232,10 @@ docker-compose down
 ## Latest Verified Progress (2026-12-14)
 
 - Configured endpoints: frontend `http://localhost:3000`; Spring Boot API `http://localhost:8083/api` (JDK 17).
-- Backend tests passed with `mvn -q test`; frontend lint and build passed with `npm.cmd run lint` and `npm.cmd run build`.
+- Backend tests passed with `mvn -q clean test`; frontend lint and build passed with `npm.cmd run lint` and `npm.cmd run build`.
 - Live checks covered restaurant/search/menu data, cart add/update/remove/clear, order creation and lookup, tracking, and cancellation.
-- User 2's cart is empty. The approved test order `ORD-302FE413` (ID 2) remains cancelled in the database; no payment was captured and no new order should be created just for verification.
-- Known state mismatch on that cancelled test order: delivery `ASSIGNED`, COD payment `PROCESSING`. Some external Unsplash image requests are blocked by the browser.
+- User 2's cart is empty. The approved test order `ORD-302FE413` (ID 2), its COD payment, and delivery are consistently `CANCELLED`; no payment was captured and no new order was created.
+- The next API test is `GET /cart/{cartId}` with an isolated disposable cart fixture. The current empty cart has no cart ID, so do not mutate it to create test data without an isolated user/fixture.
+- Some external Unsplash image requests are blocked by the browser; this does not block the UI build.
 
-See [CHANGES_SUMMARY.md](./CHANGES_SUMMARY.md) for the full integration and verification record.
+See [UI_BACKEND_TEST_PLAN.md](./UI_BACKEND_TEST_PLAN.md) for the prioritized API test sequence and [CHANGES_SUMMARY.md](./CHANGES_SUMMARY.md) for the work record.

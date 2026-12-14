@@ -34,10 +34,12 @@ export const useCartStore = create((set, get) => ({
       cart: null,
       cartItems: [],
       restaurant: null,
+      isCartLoading: true,
       isCartOpen: false,
 
       setCart: (cart, restaurant) => set((state) => ({
         cart,
+        isCartLoading: false,
         cartItems: mapServerCart(cart, state.cartItems),
         restaurant: cart?.restaurantId
           ? restaurant || (state.restaurant?.id === cart.restaurantId
@@ -47,6 +49,7 @@ export const useCartStore = create((set, get) => ({
       })),
 
       setRestaurant: (restaurant) => set({ restaurant }),
+      setCartLoading: (isCartLoading) => set({ isCartLoading }),
 
       addItem: async (menuItem, quantity = 1) => {
         const { restaurant } = get();
@@ -86,7 +89,7 @@ export const useCartStore = create((set, get) => ({
 
       clearCart: async ({ sync = true } = {}) => {
         if (sync) await api.clearCart();
-        set({ cartItems: [], restaurant: null, cart: null });
+        set({ cartItems: [], restaurant: null, cart: null, isCartLoading: false });
       },
 
       toggleCart: () => set((state) => ({ isCartOpen: !state.isCartOpen })),

@@ -5,6 +5,7 @@ import com.example.fooddelivery.event.OrderEvent;
 import com.example.fooddelivery.model.Delivery;
 import com.example.fooddelivery.model.DeliveryStatus;
 import com.example.fooddelivery.model.Order;
+import com.example.fooddelivery.model.PaymentMethod;
 import com.example.fooddelivery.model.User;
 import com.example.fooddelivery.producer.OrderEventProducer;
 import com.example.fooddelivery.repository.DeliveryRepository;
@@ -26,11 +27,12 @@ public class DeliveryService {
     private final DeliveryRepository deliveryRepository;
     private final UserRepository userRepository;
     private final OrderEventProducer orderEventProducer;
+    private final PaymentService paymentService;
 
     public Delivery createDelivery(Order order) {
         Delivery delivery = Delivery.builder()
                 .order(order)
-                .status(DeliveryStatus.ASSIGNED)
+                .status(DeliveryStatus.PENDING)
                 .pickupLatitude(order.getRestaurant().getLatitude() != null ? order.getRestaurant().getLatitude() : 12.9716)
                 .pickupLongitude(order.getRestaurant().getLongitude() != null ? order.getRestaurant().getLongitude() : 77.5946)
                 .dropoffLatitude(order.getDeliveryAddress() != null && order.getDeliveryAddress().getLatitude() != null
@@ -48,8 +50,14 @@ public class DeliveryService {
         Delivery delivery = deliveryRepository.findById(deliveryId)
                 .orElseThrow(() -> new IllegalArgumentException("Delivery not found: " + deliveryId));
 
+        if (delivery.getStatus() != DeliveryStatus.PENDING && delivery.getStatus() != DeliveryStatus.ASSIGNED) {
+            throw new IllegalStateException("Cannot assign a delivery in status: " + delivery.getStatus());
+        }
         User partner = userRepository.findById(partnerId)
                 .orElseThrow(() -> new IllegalArgumentException("Delivery partner not found: " + partnerId));
+        if (partner.getRole() != com.example.fooddelivery.model.UserRole.DELIVERY_PARTNER) {
+            throw new IllegalArgumentException("User is not a delivery partner: " + partnerId);
+        }
 
         delivery.setDeliveryPartner(partner);
         delivery.setStatus(DeliveryStatus.ASSIGNED);
@@ -63,6 +71,22 @@ public class DeliveryService {
     }
 
     @Transactional
+    public DeliveryDto cancelDelivery(Long deliveryId) {
+        Delivery delivery = deliveryRepository.findById(deliveryId)
+                .orElseThrow(() -> new IllegalArgumentException("Delivery not found: " + deliveryId));
+
+        if (delivery.getStatus() == DeliveryStatus.CANCELLED) {
+            return convertToDto(delivery);
+        }
+        if (delivery.getStatus() != DeliveryStatus.PENDING && delivery.getStatus() != DeliveryStatus.ASSIGNED) {
+            throw new IllegalStateException("Cannot cancel delivery in status: " + delivery.getStatus());
+        }
+
+        delivery.setStatus(DeliveryStatus.CANCELLED);
+        return convertToDto(deliveryRepository.save(delivery));
+    }
+
+    @Transactional
     public DeliveryDto updateDeliveryStatus(Long deliveryId, DeliveryStatus newStatus) {
         Delivery delivery = deliveryRepository.findById(deliveryId)
                 .orElseThrow(() -> new IllegalArgumentException("Delivery not found: " + deliveryId));
@@ -72,6 +96,9 @@ public class DeliveryService {
             return convertToDto(delivery);
         }
 
+        if (newStatus == DeliveryStatus.ASSIGNED && delivery.getDeliveryPartner() == null) {
+            throw new IllegalStateException("Assign a delivery partner before setting the delivery status to ASSIGNED");
+        }
         if (!isValidTransition(previousStatus, newStatus)) {
             throw new IllegalStateException("Invalid delivery status transition from " + previousStatus + " to " + newStatus);
         }
@@ -86,9 +113,18 @@ public class DeliveryService {
                 delivery.setDeliveredAt(LocalDateTime.now());
                 delivery.getOrder().setStatus(com.example.fooddelivery.model.OrderStatus.DELIVERED);
                 delivery.getOrder().setActualDeliveryTime(LocalDateTime.now());
+                if (delivery.getOrder().getPayment() != null
+                        && delivery.getOrder().getPayment().getPaymentMethod() == PaymentMethod.CASH_ON_DELIVERY) {
+                    paymentService.completeCashOnDeliveryPayment(delivery.getOrder().getPayment().getId());
+                }
                 break;
             case FAILED:
                 delivery.getOrder().setStatus(com.example.fooddelivery.model.OrderStatus.CANCELLED);
+                delivery.getOrder().setCancelledAt(LocalDateTime.now());
+                delivery.getOrder().setCancellationReason("Delivery failed");
+                if (delivery.getOrder().getPayment() != null) {
+                    paymentService.cancelPayment(delivery.getOrder().getPayment().getId());
+                }
                 break;
         }
 
@@ -121,12 +157,12 @@ public class DeliveryService {
 
     private boolean isValidTransition(DeliveryStatus from, DeliveryStatus to) {
         return switch (from) {
+            case PENDING -> List.of(DeliveryStatus.ASSIGNED, DeliveryStatus.CANCELLED).contains(to);
             case ASSIGNED -> List.of(DeliveryStatus.PICKED_UP, DeliveryStatus.FAILED).contains(to);
             case PICKED_UP -> List.of(DeliveryStatus.IN_TRANSIT, DeliveryStatus.FAILED).contains(to);
             case IN_TRANSIT -> List.of(DeliveryStatus.ARRIVED, DeliveryStatus.FAILED).contains(to);
             case ARRIVED -> List.of(DeliveryStatus.DELIVERED, DeliveryStatus.FAILED).contains(to);
-            case DELIVERED -> List.of().contains(to);
-            case FAILED -> List.of().contains(to);
+            case DELIVERED, FAILED, CANCELLED -> List.of().contains(to);
         };
     }
 

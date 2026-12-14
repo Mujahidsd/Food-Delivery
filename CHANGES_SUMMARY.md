@@ -18,7 +18,7 @@ This document summarizes all changes made to migrate the Food Delivery applicati
 spring.datasource.url=jdbc:postgresql://localhost:5432/postgres
 spring.datasource.driver-class-name=org.postgresql.Driver
 spring.datasource.username=postgres
-spring.datasource.password=77667766
+# Configure the database password through local, untracked configuration.
 spring.jpa.hibernate.ddl-auto=update
 spring.jpa.show-sql=true
 spring.jpa.properties.hibernate.format_sql=true
@@ -415,6 +415,7 @@ docker-compose down -v
 - Frontend: React/Vite configured for `http://localhost:3000`; Vite proxies `/api` to port 8083.
 - The frontend uses the development user header `X-User-Id: 2`.
 - The UI uses Tailwind CSS and project-local reusable components. The shadcn/ui package itself is not configured as a dependency.
+- Flyway is configured for the `food_delivery` schema and applies versioned migrations at backend startup.
 
 ### Live integration coverage
 The following flows were exercised against the running backend and displayed in the UI:
@@ -433,14 +434,21 @@ One approved COD integration test order was created and cancelled: `ORD-302FE413
 - Prevented checkout's empty-cart navigation from pre-empting the order success state.
 - Corrected nested order-card links and cancelled-order progress display.
 - On the order detail page, unpaid or non-completed payment totals are labeled **Order Total**, not **Total Paid**.
+- Added cart hydration state so direct checkout navigation waits for the backend cart before redirecting an empty cart.
+- Cancellation now reconciles linked delivery and unsettled payment states, including repeat cancellation of an already-cancelled order.
+- COD payments now start pending and settle when delivery completes; refunds validate and accumulate refunded amounts.
+- Added route-contract and focused payment, delivery, and order-cancellation service tests.
+- Added Flyway migrations `V1`, `V2`, and `V3` to extend PostgreSQL delivery, payment, and order-payment status constraints to allow cancellation states.
 
 ### Verification
-- `mvn -q test` passed with JDK 17.
-- `npm.cmd run lint` passed.
-- `npm.cmd run build` passed after the latest order-detail label update.
-- The browser is currently at `/orders/2`, displaying the retained cancelled test order.
+- Full `mvn -q clean test` passed with JDK 17, including the latest cancellation/payment/delivery tests.
+- `npm.cmd run lint` and `npm.cmd run build` passed.
+- Read-only smoke requests to the running UI, restaurants, user cart (`X-User-Id: 2`), user orders, and order 2 returned HTTP 200; the cart was empty.
+- Mocked browser flows verified checkout success UI and cancellation confirmation/success state. The live order-detail page was then refreshed and showed the repaired cancellation state.
+- Flyway migrations V1-V3 applied after backend restarts, and a live cancellation retry successfully reconciled the retained cancelled order. Re-reading order 2 confirmed order, payment, and delivery are all `CANCELLED`; the cart remains empty. No new order or payment was created.
 
 ### Known follow-up items
-- The cancelled order's backend delivery record still reports `ASSIGNED`, and its COD payment record reports `PROCESSING`. These are backend state inconsistencies; the test order was not delivered and no payment was captured.
+- Remaining endpoint-by-endpoint coverage and UI acceptance checks are listed in [UI_BACKEND_TEST_PLAN.md](./UI_BACKEND_TEST_PLAN.md).
+- The next API test is `GET /cart/{cartId}` using a disposable isolated cart fixture; see the test plan for setup, assertions, cleanup, and subsequent tests.
 - Some externally hosted Unsplash images may be blocked by the browser (ORB). React Router also logs non-blocking future-version warnings.
-- The complete endpoint-by-endpoint coverage matrix and remaining UI-to-backend checklist are in [UI_BACKEND_TEST_PLAN.md](./UI_BACKEND_TEST_PLAN.md).
+- The browser is on the live order-detail URL `/orders/2`, showing the order, payment, and delivery as cancelled.

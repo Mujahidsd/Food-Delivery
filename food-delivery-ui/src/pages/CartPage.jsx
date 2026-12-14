@@ -1,13 +1,13 @@
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft, Trash2, Plus, Minus, Heart, Gift, Truck, Shield, Star } from 'lucide-react';
-import { Button, Card, Badge } from '../components/ui';
+import { Button, Card, Badge, Skeleton } from '../components/ui';
 import { useCartStore } from '../store';
 import { formatCurrency } from '../utils/helpers';
 import toast from 'react-hot-toast';
 
 export function CartPage() {
-  const { cart, cartItems, restaurant, getSubtotal, clearCart, updateQuantity, removeItem, closeCart } = useCartStore();
+  const { cart, cartItems, restaurant, getSubtotal, clearCart, updateQuantity, removeItem, closeCart, isCartLoading } = useCartStore();
   const subtotal = getSubtotal();
   const deliveryFee = Number(cart?.deliveryFee || 0);
   const tax = Number(cart?.taxAmount || 0);
@@ -20,6 +20,17 @@ export function CartPage() {
       toast.error(error.message || 'Could not update your cart.');
     }
   };
+
+  if (isCartLoading) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <div className="container-custom py-8">
+          <Skeleton variant="text" width="220" height="40" className="mb-6" />
+          <Skeleton variant="rectangular" height="220" className="rounded-2xl" />
+        </div>
+      </div>
+    );
+  }
 
   if (cartItems.length === 0) {
     return (

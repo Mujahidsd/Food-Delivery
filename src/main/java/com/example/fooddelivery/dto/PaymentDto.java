@@ -18,6 +18,7 @@ public class PaymentDto implements Serializable {
     private String paymentId;
     private PaymentMethod paymentMethod;
     private BigDecimal amount;
+    private BigDecimal refundedAmount;
     private String currency;
     private PaymentStatus status;
     private String transactionId;

@@ -31,7 +31,7 @@ public class Delivery {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
-    private DeliveryStatus status = DeliveryStatus.ASSIGNED;
+    private DeliveryStatus status = DeliveryStatus.PENDING;
 
     @Column(name = "pickup_latitude")
     private Double pickupLatitude;

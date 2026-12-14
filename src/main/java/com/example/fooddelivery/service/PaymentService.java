@@ -13,6 +13,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -31,7 +32,8 @@ public class PaymentService {
                 .paymentMethod(paymentMethod)
                 .amount(order.getTotalAmount())
                 .currency("INR")
-                .status(PaymentStatus.PROCESSING)
+                .status(paymentMethod == PaymentMethod.CASH_ON_DELIVERY
+                        ? PaymentStatus.PENDING : PaymentStatus.PROCESSING)
                 .build();
 
         return paymentRepository.save(payment);
@@ -42,6 +44,31 @@ public class PaymentService {
         Payment payment = paymentRepository.findById(paymentId)
                 .orElseThrow(() -> new IllegalArgumentException("Payment not found: " + paymentId));
 
+        if (payment.getPaymentMethod() == PaymentMethod.CASH_ON_DELIVERY) {
+            throw new IllegalStateException("Cash on delivery is settled when the delivery is completed");
+        }
+        if (payment.getStatus() != PaymentStatus.PENDING && payment.getStatus() != PaymentStatus.PROCESSING) {
+            throw new IllegalStateException("Cannot process payment in status: " + payment.getStatus());
+        }
+
+        return recordPaymentResult(payment, success, transactionId, gatewayResponse);
+    }
+
+    @Transactional
+    public PaymentDto completeCashOnDeliveryPayment(Long paymentId) {
+        Payment payment = paymentRepository.findById(paymentId)
+                .orElseThrow(() -> new IllegalArgumentException("Payment not found: " + paymentId));
+
+        if (payment.getPaymentMethod() != PaymentMethod.CASH_ON_DELIVERY
+                || payment.getStatus() != PaymentStatus.PENDING) {
+            throw new IllegalStateException("Cash-on-delivery payment is not awaiting collection");
+        }
+
+        return recordPaymentResult(payment, true, null, "Cash collected on delivery");
+    }
+
+    private PaymentDto recordPaymentResult(
+            Payment payment, boolean success, String transactionId, String gatewayResponse) {
         if (success) {
             payment.setStatus(PaymentStatus.COMPLETED);
             payment.setTransactionId(transactionId);
@@ -59,41 +86,80 @@ public class PaymentService {
         PaymentDto paymentDto = convertToDto(payment);
         orderEventProducer.sendPaymentProcessedEvent(paymentDto, success);
 
-        log.info("Payment {} processed: {}", paymentId, success ? "SUCCESS" : "FAILED");
+        log.info("Payment {} processed: {}", payment.getId(), success ? "SUCCESS" : "FAILED");
         return paymentDto;
     }
 
     @Transactional
-    public void refundPayment(Long paymentId) {
+    public PaymentDto refundPayment(Long paymentId) {
         Payment payment = paymentRepository.findById(paymentId)
                 .orElseThrow(() -> new IllegalArgumentException("Payment not found: " + paymentId));
 
-        if (payment.getStatus() != PaymentStatus.COMPLETED) {
+        if (payment.getStatus() != PaymentStatus.COMPLETED
+                && payment.getStatus() != PaymentStatus.PARTIALLY_REFUNDED) {
             throw new IllegalStateException("Cannot refund payment in status: " + payment.getStatus());
         }
 
         payment.setStatus(PaymentStatus.REFUNDED);
+        payment.setRefundedAmount(payment.getAmount());
         payment.setProcessedAt(LocalDateTime.now());
         payment.getOrder().setPaymentStatus(PaymentStatus.REFUNDED);
-        paymentRepository.save(payment);
+        payment = paymentRepository.save(payment);
 
         log.info("Refunded payment: {}", paymentId);
+        return convertToDto(payment);
     }
 
     @Transactional
-    public void partialRefund(Long paymentId, java.math.BigDecimal amount) {
+    public void cancelPayment(Long paymentId) {
         Payment payment = paymentRepository.findById(paymentId)
                 .orElseThrow(() -> new IllegalArgumentException("Payment not found: " + paymentId));
 
-        if (payment.getStatus() != PaymentStatus.COMPLETED) {
-            throw new IllegalStateException("Cannot partially refund payment in status: " + payment.getStatus());
+        if (payment.getStatus() == PaymentStatus.CANCELLED || payment.getStatus() == PaymentStatus.REFUNDED) {
+            return;
+        }
+        if (payment.getStatus() == PaymentStatus.COMPLETED
+                || payment.getStatus() == PaymentStatus.PARTIALLY_REFUNDED) {
+            refundPayment(paymentId);
+            return;
+        }
+        if (payment.getStatus() == PaymentStatus.FAILED) {
+            return;
         }
 
-        payment.setStatus(PaymentStatus.PARTIALLY_REFUNDED);
-        payment.getOrder().setPaymentStatus(PaymentStatus.PARTIALLY_REFUNDED);
+        payment.setStatus(PaymentStatus.CANCELLED);
+        payment.getOrder().setPaymentStatus(PaymentStatus.CANCELLED);
+        paymentRepository.save(payment);
+    }
+
+    @Transactional
+    public PaymentDto partialRefund(Long paymentId, BigDecimal amount) {
+        Payment payment = paymentRepository.findById(paymentId)
+                .orElseThrow(() -> new IllegalArgumentException("Payment not found: " + paymentId));
+
+        if (amount == null || amount.signum() <= 0) {
+            throw new IllegalArgumentException("Refund amount must be greater than zero");
+        }
+        if (payment.getStatus() != PaymentStatus.COMPLETED
+                && payment.getStatus() != PaymentStatus.PARTIALLY_REFUNDED) {
+            throw new IllegalStateException("Cannot partially refund payment in status: " + payment.getStatus());
+        }
+        BigDecimal refundedAmount = payment.getRefundedAmount() == null
+                ? BigDecimal.ZERO : payment.getRefundedAmount();
+        BigDecimal nextRefundedAmount = refundedAmount.add(amount);
+        if (nextRefundedAmount.compareTo(payment.getAmount()) > 0) {
+            throw new IllegalArgumentException("Refund amount exceeds the remaining payment balance");
+        }
+
+        payment.setRefundedAmount(nextRefundedAmount);
+        PaymentStatus refundStatus = nextRefundedAmount.compareTo(payment.getAmount()) == 0
+                ? PaymentStatus.REFUNDED : PaymentStatus.PARTIALLY_REFUNDED;
+        payment.setStatus(refundStatus);
+        payment.getOrder().setPaymentStatus(refundStatus);
         paymentRepository.save(payment);
 
         log.info("Partially refunded payment: {} amount: {}", paymentId, amount);
+        return convertToDto(payment);
     }
 
     private PaymentDto convertToDto(Payment payment) {
@@ -102,6 +168,7 @@ public class PaymentService {
                 .paymentId(payment.getPaymentId())
                 .paymentMethod(payment.getPaymentMethod())
                 .amount(payment.getAmount())
+                .refundedAmount(payment.getRefundedAmount() == null ? java.math.BigDecimal.ZERO : payment.getRefundedAmount())
                 .currency(payment.getCurrency())
                 .status(payment.getStatus())
                 .transactionId(payment.getTransactionId())

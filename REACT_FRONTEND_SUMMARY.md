@@ -156,25 +156,18 @@ Configured for `http://localhost:3000` and `http://localhost:5173`
 1. **Beautiful Animations** - Page transitions, micro-interactions, loading states
 2. **Real-time Feel** - Live tracking simulation, auto-refresh
 3. **Smart Cart** - Persists across sessions, cross-restaurant handling
-4. **Progressive Enhancement** - Works without JS for core features
-4. **Error Boundaries** - Graceful error handling
-5. **Optimistic Updates** - Instant UI feedback
-6. **Toast Notifications** - Success, error, info messages
+4. **Hydration-aware checkout** - Waits for the backend cart before applying empty-cart redirects
+5. **Error handling** - Loading/error states and toast notifications for API actions
+6. **Optimistic Updates** - Instant UI feedback where supported
 
 ## 🔗 API Integration
-The frontend communicates with the Spring Boot backend via REST API:
+The frontend uses the Vite `/api` proxy and sends the development identity `X-User-Id: 2`.
 
-- `GET /api/restaurants` - List restaurants
-- `GET /api/restaurants/{id}` - Restaurant details
-- `GET /api/restaurants/{id}/menu` - Menu items
-- `GET /api/cart` - Get cart
-- `POST /api/cart/items` - Add to cart
-- `PUT /api/cart/items/{id}` - Update quantity
-- `DELETE /api/cart/items/{id}` - Remove item
-- `POST /api/orders` - Create order
-- `GET /api/orders` - User orders
-- `GET /api/orders/{id}` - Order details
-- `GET /api/orders/number/{orderNumber}` - Track order
+**Wired to UI:** restaurant list/detail/city/search/cuisine/menu/categories; cart read/add/update/remove/clear; order create/list/detail/order-number lookup/cancel. Order detail renders payment and delivery fields included in the order response.
+
+**Not currently called by UI:** cart-by-ID, menu-by-category, and menu-item-by-ID API wrappers. The UI has no payment processing/refund or delivery-partner management flows. See [UI_BACKEND_TEST_PLAN.md](./UI_BACKEND_TEST_PLAN.md) for all backend routes and test status.
+
+Checkout success and cancellation success screens were verified with mocked responses; no new live order was created during those browser checks.
 
 ## 📦 Deployment
 
@@ -212,10 +205,11 @@ MIT License - Feel free to use for learning and development.
 
 ## ✅ Latest Backend Integration Status (2026-12-14)
 
-The Vite development server is configured for port **3000** and proxies `/api` requests to Spring Boot on **8083**. The UI was exercised with live backend data for restaurant search and filters, menus, cart operations, checkout totals, order history/details, tracking, and cancellation.
+- Frontend runs at **3000**; Vite proxies `/api` to Spring Boot at **8083**. Backend runtime is JDK 17.
+- `npm.cmd run lint`, `npm.cmd run build`, and `mvn -q clean test` passed.
+- Live reads and core restaurant, cart, order, and tracking flows were checked. The cart is empty.
+- Flyway migrations V1-V3 were applied. Existing order `ORD-302FE413` (ID 2) and its COD payment/delivery now all show `CANCELLED`; the order was not delivered and no payment was captured.
+- The refreshed order detail page displayed the cancelled order, payment, and delivery states. Checkout/cancellation UI confirmation tests used mocks, not a second live order.
+- External Unsplash requests may be blocked by the browser; React Router future-flag messages are non-blocking warnings.
 
-Cart add/update/remove/clear flows and order lookup flows were tested. Cart and order totals now use 5% tax; the tested ₹240 item plus ₹29 delivery fee totals ₹281. The cart was cleared and verified empty.
-
-The approved COD integration order `ORD-302FE413` (ID 2) remains in the database with status `CANCELLED`. It was not delivered and no payment was captured. Its backend delivery status (`ASSIGNED`) and payment status (`PROCESSING`) have not yet been reconciled. The order detail UI correctly labels the amount **Order Total** unless payment is completed.
-
-Verification passed: `npm.cmd run lint`, `npm.cmd run build`, and backend `mvn -q test` under JDK 17. External Unsplash image requests may be blocked by the browser; React Router future-flag messages are warnings. See the repository [CHANGES_SUMMARY.md](../CHANGES_SUMMARY.md) for the detailed work log.
+The next API test is `GET /cart/{cartId}` with an isolated disposable cart. The live user's cart has no cart ID while empty. Follow the setup and cleanup sequence in [UI_BACKEND_TEST_PLAN.md](./UI_BACKEND_TEST_PLAN.md); the project uses Tailwind and local UI components, not the shadcn/ui package. See [CHANGES_SUMMARY.md](../CHANGES_SUMMARY.md) for the work log.

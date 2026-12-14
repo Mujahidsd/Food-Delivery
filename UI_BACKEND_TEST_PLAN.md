@@ -1,6 +1,6 @@
 # UI-to-Backend Test Plan
 
-**Status recorded:** 2026-12-14  
+**Status recorded:** 2026-12-14 (20:14 IST)  
 **Frontend:** `http://localhost:3000` (Vite)  
 **Backend:** `http://localhost:8083/api` (Spring Boot, JDK 17)  
 **Frontend API identity:** `X-User-Id: 2`
@@ -11,8 +11,34 @@ This checklist distinguishes routes that had a live smoke check from complete UI
 
 - **Done** — a live API check passed in the prior integration work.
 - **API only** — endpoint was smoke-tested, but the React UI does not currently call it.
+- **Unit-tested** — backend service behavior is covered by automated tests; live API behavior remains unverified.
 - **Not tested** — still needs a live request and response/data validation.
 - **UI follow-up** — still needs an end-to-end browser check.
+
+## Latest verification
+
+Verified on 2026-12-14:
+
+- `mvn -q clean test` passed with JDK 17, including the controller route-contract and payment, delivery, and order-cancellation service tests.
+- `npm.cmd run lint` and `npm.cmd run build` passed for the frontend.
+- Live, read-only requests to the UI root, restaurants, user cart (`X-User-Id: 2`), user orders, and order 2 returned HTTP 200. The cart response was empty.
+- The order-cancellation confirmation and success UI passed in the browser with mocked order data; the separate live API reconciliation only updated the existing cancelled test order.
+- Flyway migrations V1-V3 updated stale PostgreSQL status constraints. The live cancellation endpoint then repaired existing order 2; a fresh GET confirmed its order, payment, and delivery statuses are all `CANCELLED`.
+- The actuator health URL returned 403 without authentication.
+
+The checks above are focused verification, not full acceptance of every route below.
+
+## Next API test (priority)
+
+**Endpoint:** `GET /cart/{cartId}` — currently the clearest untested read route. The endpoint wrapper exists, but the React UI does not call it. The live user's cart is empty and returns `cartId: null`, so there is no safe cart ID to test yet.
+
+1. Prepare an isolated disposable test user/cart; do not populate user 2's cart merely to obtain an ID.
+2. Add a test menu item through the cart API and capture the resulting non-null `cartId`.
+3. Call `GET /cart/{cartId}` and verify the cart ID, user, item quantity, and calculated totals match the user-scoped `GET /cart` response.
+4. If a separate disposable user is available, check that it cannot read the first user's cart by ID.
+5. Clear the disposable cart and verify it is empty. Do not create an order or use payment operations for this test.
+
+After that read test, continue with order-status transitions and delivery routes using isolated fixtures, then payment process/refund routes using test-only payment data. Keep the existing order 2 as a cancelled record; do not reuse it for another mutation.
 
 ## Backend endpoint coverage
 
@@ -50,62 +76,64 @@ This checklist distinguishes routes that had a live smoke check from complete UI
 | `GET /orders/{id}` | Done | Detail displayed; repeated reads passed after removing the problematic cache. Test unknown IDs and ownership/access behavior. |
 | `GET /orders/number/{orderNumber}` | Done | Tracking lookup was checked. Test unknown order numbers and refresh behavior. |
 | `PUT /orders/{id}/status?status={status}` | Not tested | No frontend API method/UI workflow currently calls this route. Test allowed and rejected transitions and verify order list/detail/tracking refresh. |
-| `POST /orders/{id}/cancel?reason={reason}` | Done | Cancellation endpoint was exercised and the cancelled state displayed. Still verify the browser confirmation/cancel interaction on disposable test data. |
+| `POST /orders/{id}/cancel?reason={reason}` | Done | Service tests pass; the browser confirmation/success UI passed with mocked data. The live endpoint repaired existing order 2, and a follow-up read confirmed order, COD payment, and delivery are all `CANCELLED`. No new order or payment was created. |
 
 ### Payments
 
-These routes have no frontend API methods. The order detail screen displays a **Refund** button, but it has no handler and does not call the refund endpoint; wire it to a safe flow or disable/remove it before treating refunds as supported. Backend smoke tests and response-state assertions remain.
+These routes have no frontend API methods. Refund and payment state transitions have backend unit coverage, but still need live API response/state checks with test-only payment data. The order detail page does not expose a refund action.
 
 | Method and route | Status | Remaining work |
 |---|---|---|
-| `POST /payments/{paymentId}/process?success={boolean}` | Not tested | Test success and failure outcomes, transaction ID/gateway response handling, and reflected order/payment state. |
-| `POST /payments/{paymentId}/refund` | Not tested | Test eligibility, full refund state, duplicate refund, and reflected UI state; the current Refund button is not connected. |
-| `POST /payments/{paymentId}/partial-refund?amount={amount}` | Not tested | Test valid amount, zero/negative amount, amount above captured total, and repeated partial refunds. |
+| `POST /payments/{paymentId}/process?success={boolean}` | Unit-tested | Automated service coverage exists; live API success/failure, gateway response, and reflected order/payment state remain. |
+| `POST /payments/{paymentId}/refund` | Unit-tested | Automated service coverage exists; live eligibility, duplicate-refund, and response-state checks remain. |
+| `POST /payments/{paymentId}/partial-refund?amount={amount}` | Unit-tested | Automated service coverage includes accumulating partial refunds; live boundary validation and response-state checks remain. |
 
 Use test-only payment data/provider configuration. Do not run refund or payment actions against a real payment account.
 
 ### Deliveries
 
-These routes have no frontend API methods. Customer tracking displays delivery data from the order response, but does not call these delivery endpoints; a delivery-partner management UI is not present. Backend smoke tests and reflected order/tracking state remain.
+These routes have no frontend API methods. Customer tracking displays delivery data from the order response, but does not call these delivery endpoints; a delivery-partner management UI is not present. Service behavior has automated tests; live API responses and reflected order/tracking state remain to be checked.
 
 | Method and route | Status | Remaining work |
 |---|---|---|
-| `GET /deliveries/partner/{partnerId}` | Not tested | Verify partner history and empty state. |
-| `GET /deliveries/partner/{partnerId}/active` | Not tested | Verify active-only filtering and completion/removal behavior. |
-| `POST /deliveries/{deliveryId}/assign/{partnerId}` | Not tested | Test valid assignment, missing IDs, reassignment, and order/tracking display. |
-| `PUT /deliveries/{deliveryId}/status?status={status}` | Not tested | Test each valid transition and invalid transition; verify order timeline and tracking update. |
+| `GET /deliveries/partner/{partnerId}` | Unit-tested | Partner history and empty-result behavior have service-level coverage; live API response remains. |
+| `GET /deliveries/partner/{partnerId}/active` | Unit-tested | Active partner delivery behavior has service-level coverage; live API response remains. |
+| `POST /deliveries/{deliveryId}/assign/{partnerId}` | Unit-tested | Assignment behavior has service-level coverage; live API assignment and order/tracking display remain. |
+| `PUT /deliveries/{deliveryId}/status?status={status}` | Unit-tested | Delivery transitions have service-level coverage; live valid/invalid transitions and order/tracking updates remain. |
 
 ### Operational endpoints
 
-With the `/api` servlet context path, the application configuration exposes `/api/actuator/health`, `/api/actuator/info`, `/api/actuator/metrics`, and `/api/actuator/prometheus`. These are operational, not React UI endpoints; verify them separately if they are part of the deployment acceptance criteria. The health endpoint was not included in the documented live integration checks.
+With the `/api` servlet context path, the application configuration exposes `/api/actuator/health`, `/api/actuator/info`, `/api/actuator/metrics`, and `/api/actuator/prometheus`. These are operational, not React UI endpoints; verify them separately if they are part of the deployment acceptance criteria. An unauthenticated health request returned 403 under the current security configuration; this is an access-control result, not proof of an unhealthy service.
 
-## Browser end-to-end checks still needed
+## Browser end-to-end checks
 
-- [ ] Complete checkout in the browser with a disposable cart/order fixture; verify request payload, success modal, cart clearing, and that navigation does not pre-empt success.
-- [ ] Verify the order list, detail, and tracking pages refresh consistently after a status change or cancellation.
-- [ ] Exercise the cancel confirmation and error path in the UI; do not reuse the already-cancelled order for another mutation.
+- [x] Mocked checkout success UI verified: request included an address and payment method, success modal displayed, and no live order was created. A live disposable-order acceptance test remains intentionally unrun.
+- [x] Refreshed the live order-detail page after cancellation; it displayed `CANCELLED` for the order, delivery, and payment. Order-list and tracking refresh behavior remain unverified.
+- [x] Cancellation confirmation and success state verified in the browser using mocked order data; no real order was changed.
+- [x] Verified the updated live API state after applying the database migrations; no additional order was created.
+- [ ] Verify the cancellation error path in the UI; do not reuse the already-cancelled order for another mutation.
 - [ ] Confirm every displayed amount uses backend totals consistently (subtotal, delivery, 5% tax, discounts, grand total) for empty, boundary, and multi-item carts.
 - [ ] Check loading, empty, not-found, and server-error states on every route/page with the backend both available and unavailable.
 - [ ] Check mobile/tablet/desktop layouts, keyboard/focus behavior, and image fallback behavior. Some Unsplash images were blocked by the browser.
 - [ ] Confirm category filtering behavior is intentional: current category API route is not called by the React page.
 - [ ] Confirm menu item details behavior is intentional: the API route is not called by the React page.
 
-## Known state mismatch to resolve
+## Resolved order-state consistency
 
-The retained test order `ORD-302FE413` (ID 2) is cancelled, but its backend delivery record still reports `ASSIGNED` and its COD payment record still reports `PROCESSING`. No payment was captured and the order was not delivered. Define and implement consistent cancellation effects for order, delivery, and payment before considering that lifecycle fully verified.
+The retained test order `ORD-302FE413` (ID 2) is cancelled, and its payment and delivery records now also report `CANCELLED`. The live reconciliation succeeded after migrations V1-V3 were applied. No payment was captured, the order was not delivered, and no new order was created.
 
 The user's cart for `X-User-Id: 2` was cleared and its empty state verified. Avoid creating another persisted order solely for testing without explicit approval; prefer disposable test fixtures or a dedicated test profile.
 
 ## Automation gap
 
-The frontend package currently provides lint and build scripts but no configured browser/component test runner. The backend has focused unit tests for cart serialization/totals, order builder defaults, and delivery coordinate fallback; controller-level integration coverage for the endpoint inventory above remains to be added.
+The frontend package provides lint and build scripts but no configured browser/component test runner; the browser flows above were manually exercised with mocked API responses. The backend has focused service tests and a controller route-contract test covering controller mappings, but live HTTP integration coverage and response/state assertions for the full endpoint inventory remain.
 
 Last recorded passing commands:
 
 ```powershell
 npm.cmd run lint
 npm.cmd run build
-mvn -q test
+mvn -q clean test
 ```
 
 ## Related progress record

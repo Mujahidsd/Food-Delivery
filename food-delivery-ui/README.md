@@ -45,13 +45,12 @@ food-delivery-ui/
 │   ├── types/
 │   │   └── index.js      # JSDoc type definitions
 │   ├── utils/
-│   │   └── helpers.ts    # Utility functions
+│   │   └── helpers.js    # Utility functions
 │   ├── App.jsx
 │   ├── main.jsx
 │   └── index.css
 ├── package.json
-├── tsconfig.json
-├── vite.config.ts
+├── vite.config.js
 ├── tailwind.config.js
 └── postcss.config.js
 ```
@@ -120,8 +119,8 @@ npm run preview
 
 ## 🔧 Configuration
 
-### API Proxy (vite.config.ts)
-```typescript
+### API Proxy (vite.config.js)
+```javascript
 server: {
   port: 3000,
   proxy: {
@@ -160,10 +159,10 @@ Configured for `http://localhost:3000` and `http://localhost:5173`
 1. **Beautiful Animations** - Page transitions, micro-interactions, loading states
 2. **Real-time Feel** - Live tracking simulation, auto-refresh
 3. **Smart Cart** - Persists across sessions, cross-restaurant handling
-4. **Progressive Enhancement** - Works without JS for core features
-5. **Error Boundaries** - Graceful error handling
-6. **Optimistic Updates** - Instant UI feedback
-7. **Toast Notifications** - Success, error, info messages
+4. **Hydration-aware checkout** - Waits for the backend cart before redirecting an empty cart
+5. **API error handling** - Loading/error states and toast notifications
+6. **Optimistic Updates** - Instant UI feedback where supported
+7. **Reusable local UI components** - Tailwind-styled controls, cards, badges, and modals
 
 ## 🔗 API Integration
 
@@ -180,6 +179,9 @@ The frontend communicates with the Spring Boot backend via REST API:
 - `GET /api/orders` - User orders
 - `GET /api/orders/{id}` - Order details
 - `GET /api/orders/number/{orderNumber}` - Track order
+- `POST /api/orders/{id}/cancel?reason={reason}` - Cancel an eligible order
+
+The UI currently has no payment processing/refund or delivery-partner management flow. Payment and delivery details are rendered from the order response. Cart-by-ID, menu-by-category, and menu-item-by-ID wrappers are not used by current pages.
 
 ## 📦 Deployment
 
@@ -218,10 +220,11 @@ MIT License - Feel free to use for learning and development.
 
 ## ✅ Latest Integration Progress (2026-12-14)
 
-- Frontend configured at `http://localhost:3000`; Vite proxies `/api` to the Spring Boot backend at `http://localhost:8083`.
-- Live data checks covered restaurant discovery/search, restaurant menus, cart operations, order lookup, tracking, and cancellation.
-- `npm.cmd run lint` and `npm.cmd run build` passed. Backend `mvn -q test` passed with JDK 17.
-- The test cart is empty. The approved COD test order `ORD-302FE413` remains cancelled; no payment was captured. Its backend delivery/payment records still report `ASSIGNED`/`PROCESSING`.
-- Some external Unsplash images may be blocked by the browser.
+- Frontend is served at `http://localhost:3000`; Vite proxies `/api` to Spring Boot at `http://localhost:8083` (JDK 17).
+- `npm.cmd run lint`, `npm.cmd run build`, and `mvn -q clean test` passed.
+- Live restaurant, cart, and order reads passed. The cart is empty.
+- Flyway V1-V3 were applied. Existing order `ORD-302FE413` (ID 2), COD payment, and delivery all report `CANCELLED`; no payment was captured and no new order was created.
+- Mocked browser flows verified checkout and cancellation success UI; the refreshed live order detail displayed all three cancelled statuses.
+- Some external Unsplash images may be blocked by the browser. Remaining API checks and the next test are in the repository [UI_BACKEND_TEST_PLAN.md](../UI_BACKEND_TEST_PLAN.md).
 
-For the full change and test record, see the repository [CHANGES_SUMMARY.md](../CHANGES_SUMMARY.md).
+The next API test is `GET /cart/{cartId}` using an isolated disposable fixture; the current empty cart has no ID. See [CHANGES_SUMMARY.md](../CHANGES_SUMMARY.md) for the full change record. This app uses Tailwind and local components; shadcn/ui is not configured.

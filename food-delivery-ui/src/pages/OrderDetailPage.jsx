@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Clock, CheckCircle, Package, Truck, Utensils, MapPin, Phone, User, Star, X, CreditCard, DollarSign, Tag, Shield } from 'lucide-react';
+import { ArrowLeft, Clock, CheckCircle, Package, Truck, Utensils, MapPin, Phone, User, Star, X, CreditCard, Tag, Shield } from 'lucide-react';
 import { api } from '../services/api';
 // import { Order, OrderStatus, Delivery, Payment } from '../types';
 import { Card, Badge, Button, Modal, Label, Skeleton } from '../components/ui';
@@ -308,7 +308,7 @@ export function OrderDetailPage() {
                   </div>
                   <div>
                     <p className="text-sm text-gray-500">Status</p>
-                    <Badge variant={order.payment.status === 'COMPLETED' ? 'success' : order.payment.status === 'FAILED' ? 'danger' : 'warning'}>
+                    <Badge variant={['FAILED', 'CANCELLED'].includes(order.payment.status) ? 'danger' : ['COMPLETED', 'REFUNDED'].includes(order.payment.status) ? 'success' : 'warning'}>
                       {order.payment.status}
                     </Badge>
                   </div>
@@ -320,6 +320,12 @@ export function OrderDetailPage() {
                     <p className="text-sm text-gray-500">{order.payment.status === 'COMPLETED' ? 'Amount Paid' : 'Amount'}</p>
                     <p className="font-bold text-gray-900">{formatCurrency(order.payment.amount)}</p>
                   </div>
+                  {Number(order.payment.refundedAmount || 0) > 0 && (
+                    <div>
+                      <p className="text-sm text-gray-500">Refunded</p>
+                      <p className="font-medium text-gray-900">{formatCurrency(order.payment.refundedAmount)}</p>
+                    </div>
+                  )}
                 </div>
               </Card>
             )}
@@ -392,16 +398,13 @@ export function OrderDetailPage() {
               <p className="text-sm text-gray-600 mb-4">
                 Having issues with your order? Our support team is here to help.
               </p>
-              <div className="flex gap-3">
-                <Button variant="outline" className="flex-1" size="sm">
-                  <Phone className="w-4 h-4 mr-2" />
-                  Call Support
-                </Button>
-                <Button className="flex-1" size="sm">
-                  <DollarSign className="w-4 h-4 mr-2" />
-                  Refund
-                </Button>
-              </div>
+              <a
+                href="tel:+911800123456"
+                className="inline-flex h-9 w-full items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-gray-200 bg-white px-3 text-sm font-medium text-gray-800 shadow-sm transition-colors hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
+              >
+                <Phone className="w-4 h-4" />
+                Call Support
+              </a>
             </Card>
           </div>
         </div>

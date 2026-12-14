@@ -142,10 +142,16 @@ spring.kafka.bootstrap-servers=localhost:9092
 
 # Database (PostgreSQL)
 spring.datasource.url=jdbc:postgresql://localhost:5432/postgres
-spring.datasource.username=postgres
-spring.datasource.password=77667766
 spring.jpa.hibernate.ddl-auto=update
+# Configure datasource credentials locally; do not commit passwords.
+
+# Flyway applies versioned schema migrations from src/main/resources/db/migration
+spring.flyway.default-schema=food_delivery
+spring.flyway.schemas=food_delivery
+spring.flyway.baseline-on-migrate=true
+spring.flyway.baseline-version=0
 ```
+Set the database username/password in your local environment or untracked configuration.
 
 ### Kafka Topics (Auto-created)
 - `food-delivery.orders` (3 partitions)
@@ -176,6 +182,9 @@ curl http://localhost:8083/api/cart -H "X-User-Id: 2"
 ```
 
 ### 4. Place Order (triggers Kafka events)
+
+This request creates a persistent order. Use only a disposable test user/database; do not run it against the retained order 2 test record or production data.
+
 ```bash
 curl -X POST http://localhost:8083/api/orders \
   -H "Content-Type: application/json" \
@@ -210,6 +219,8 @@ curl http://localhost:8083/api/actuator/health
 # Metrics
 curl http://localhost:8083/api/actuator/metrics
 ```
+
+The current security configuration may return HTTP 403 to unauthenticated actuator requests; check application logs or an authenticated health request before treating that response as an outage.
 
 ---
 
@@ -367,11 +378,14 @@ This project demonstrates:
 
 ## ✅ Latest Integration Verification (2026-12-14)
 
-The React frontend is configured for port **3000** and proxies API requests to the Spring Boot backend on port **8083**. The backend has been tested with JDK 17.
+- React/Vite runs at **3000** and proxies `/api` to Spring Boot at **8083**; backend uses JDK 17.
+- `mvn -q clean test`, `npm.cmd run lint`, and `npm.cmd run build` passed.
+- Live checks covered restaurant/menu discovery, cart operations and totals, order reads/tracking, and cancellation. Mocked browser flows verified checkout success and cancellation confirmation without creating an order.
+- Flyway migrations V1-V3 corrected legacy database status constraints. The retained test order `ORD-302FE413` (ID 2) is now consistently `CANCELLED` across order, payment, and delivery; the cart is empty. No payment was captured and no new order was created.
+- Remaining endpoint acceptance tests are tracked in [UI_BACKEND_TEST_PLAN.md](./UI_BACKEND_TEST_PLAN.md). The next API test is the read-only `GET /cart/{cartId}` flow using an isolated disposable cart; do not create or mutate live orders/payment records for test setup.
+- The UI uses Tailwind and project-local components; shadcn/ui is not configured as a dependency.
 
-Live integration checks covered restaurant discovery and filtering, menus, cart mutations and totals, and order creation, lookup, tracking, and cancellation. The focused backend test suite passed (`mvn -q test`); frontend lint and production build passed (`npm.cmd run lint`, `npm.cmd run build`).
-
-The cart was cleared and its empty state verified. One explicitly approved COD test order, `ORD-302FE413`, remains persisted with status `CANCELLED`; no payment was captured. Its delivery record still reports `ASSIGNED` and its COD payment record reports `PROCESSING`, which are known backend inconsistencies. See [CHANGES_SUMMARY.md](./CHANGES_SUMMARY.md) for completed work and [UI_BACKEND_TEST_PLAN.md](./UI_BACKEND_TEST_PLAN.md) for the endpoint-by-endpoint test checklist.
+See [CHANGES_SUMMARY.md](./CHANGES_SUMMARY.md) for the progress record and [UI_BACKEND_TEST_PLAN.md](./UI_BACKEND_TEST_PLAN.md) for the endpoint matrix and next-test sequence.
 
 ---
 
